@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diapositivas · Conteo de dedos con la cámara</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+* { margin: 0; }
+html, body { height: 100%; background: #111; overflow: hidden; }
+#escena { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#escena > section { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; box-sizing: border-box; isolation: isolate; }
+#escena > section:not(.activa) { display: none; }
+aside { display: none; }
+.cuerpo { min-height: 0; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; border: solid #0003; border-width: 2px 0 0 2px; }
+th, td { padding: .35em .6em; text-align: left; border: solid #0003; border-width: 0 2px 2px 0; }
+x-connector { display: block; position: relative; height: 5px; background: currentColor; border-radius: 3px; }
+x-connector::after { content: ""; position: absolute; right: -2px; top: 50%; transform: translateY(-50%);
+  border-left: 22px solid currentColor; border-top: 13px solid transparent; border-bottom: 13px solid transparent; }
+#barra { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; justify-content: center; align-items: center;
+  padding: 8px; font: 15px system-ui, sans-serif; color: #fff; opacity: 0; transition: opacity .2s; z-index: 10; }
+body:hover #barra, #barra:focus-within { opacity: 1; }
+#barra button, #barra a { background: #000a; color: #fff; border: 1px solid #fff5; border-radius: 8px; padding: 6px 12px;
+  font: inherit; cursor: pointer; text-decoration: none; }
+#barra span { background: #000a; border-radius: 8px; padding: 6px 12px; min-width: 64px; text-align: center; }
+#notas { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34%; overflow: auto; background: #111e; color: #fff;
+  font: 20px/1.5 system-ui, sans-serif; padding: 18px 28px 64px; z-index: 5; }
+#notas[hidden] { display: none; }
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { height: auto; overflow: visible; background: #fff; }
+  #escena { position: static; transform: none !important; width: 1920px; height: auto; }
+  #escena > section, #escena > section:not(.activa) { display: flex; position: relative; page-break-after: always; break-after: page; }
+  #barra, #notas { display: none !important; }
+}
+</style>
+<style>
+:root, body {
+  --ink:#1D1A24; --paper:#FFFFFF; --panel:#F2EFF7; --line:#DDD7E7;
+  --green:#4B2275; --green-soft:#ECE5F6; --orange:#C8325F; --orange-soft:#FBEEF2;
+  --soft:#5D566C; --mint:#7FD6AE; --on-dark:#BFD8CC;
+}
+body { font-family:'Atkinson Hyperlegible', Arial, sans-serif; color:#1D1A24; }
+section { padding:128px; background:#FFFFFF; color:#1D1A24; display:flex; flex-direction:column; }
+h1, h2, h3 { font-family:'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight:700; }
+h1 { font-size:120px; line-height:1.05; }
+h2 { font-size:72px; line-height:1.1; margin-bottom:40px; }
+h3 { font-size:44px; line-height:1.15; }
+p { font-size:32px; line-height:1.35; }
+.eyebrow { font-family:'IBM Plex Mono', 'Courier New', monospace; font-size:24px; line-height:1.2; font-weight:600; letter-spacing:3px; color:#7A48B5; margin-bottom:12px; }
+.lead { font-size:44px; line-height:1.25; }
+.soft { color:#5D566C; }
+.small { font-size:24px; line-height:1.3; }
+.mono { font-family:'IBM Plex Mono', 'Courier New', monospace; }
+.fila { display:flex; flex-direction:row; align-items:center; }
+.columna { display:flex; flex-direction:column; }
+.centro { justify-content:center; }
+.crece { flex:1; }
+.cuerpo { flex:1; display:flex; flex-direction:column; justify-content:center; }
+.pie { color:#5D566C; }
+.flecha { color:#1D1A24; border-width:5px; flex:none; }
+
+.frase h1 { color:#4B2275; }
+
+.tarjeta { background:#F2EFF7; border-radius:24px; padding:36px; display:flex; flex-direction:column; gap:14px; box-sizing:border-box; }
+.tarjeta-verde { background:#4B2275; color:#FFFFFF; }
+.tarjeta-clara { background:#ECE5F6; border:4px solid #4B2275; }
+.marco { background:#F2EFF7; border-radius:20px; padding:20px; display:flex; flex-direction:column; align-items:center; gap:10px; box-sizing:border-box; }
+.num { font-family:'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight:600; font-size:44px; line-height:1.1; color:#4B2275; }
+.verbo { font-family:'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight:600; font-size:72px; line-height:1.1; }
+.gigante { font-family:'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight:600; font-size:120px; line-height:1.05; }
+.verde { color:#4B2275; }
+.naranja { color:#C8325F; }
+.pastilla { font-size:24px; line-height:1.2; font-weight:700; padding:8px 18px; border-radius:999px; align-self:flex-start; }
+.pastilla-clara { background:#FFFFFF; color:#4B2275; }
+.pastilla-verde { background:#4B2275; color:#FFFFFF; }
+.pastilla-gris { background:#DDD7E7; color:#1D1A24; }
+.globo { background:#4B2275; color:#FFFFFF; border-radius:48px; padding:28px 48px; font-family:'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight:600; font-size:120px; line-height:1.05; flex:none; }
+.tarjeta-verde .num { color:#FFFFFF; }
+
+.px { width:118px; height:76px; line-height:76px; text-align:center; font-family:'IBM Plex Mono', 'Courier New', monospace; font-size:32px; }
+.cuadro { width:104px; height:104px; line-height:104px; text-align:center; border-radius:16px; font-family:'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight:600; font-size:44px; flex:none; box-sizing:border-box; }
+.cuadro-gris { background:#F2EFF7; color:#5D566C; }
+.cuadro-verde { background:#ECE5F6; color:#4B2275; border:4px solid #4B2275; line-height:96px; }
+.llave { font-size:24px; line-height:1.3; font-weight:700; padding-top:12px; box-sizing:border-box; flex:none; }
+.llave-gris { border-top:5px solid #5D566C; color:#5D566C; }
+.llave-verde { border-top:5px solid #4B2275; color:#4B2275; }
+
+.pt { font-size:24px; line-height:1; font-weight:700; color:#5D566C; width:44px; }
+.pt-punta { color:#C8325F; }
+.tag-o { font-size:24px; line-height:1.1; font-weight:700; color:#C8325F; }
+.tag-g { font-size:24px; line-height:1.1; font-weight:700; color:#4B2275; }
+.tag-k { font-size:24px; line-height:1.1; font-weight:700; color:#1D1A24; }
+.barra { height:28px; border-radius:14px; }
+.barra-o { background:#C8325F; }
+.barra-g { background:#4B2275; }
+
+.paso { display:grid; grid-template-columns:72px 1500px; align-items:center; column-gap:28px; }
+.bola { width:72px; height:72px; line-height:72px; border-radius:36px; background:#4B2275; color:#FFFFFF; text-align:center; font-family:'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight:600; font-size:44px; }
+.paso .que { font-weight:700; }
+.paso .como { color:#5D566C; }
+.comando { background:#1D1A24; color:#FFFFFF; border-radius:24px; padding:36px 44px; font-family:'IBM Plex Mono', 'Courier New', monospace; font-size:44px; line-height:1.2; }
+.usos { display:grid; grid-template-columns:398px 398px 398px 398px; column-gap:24px; row-gap:24px; }
+.uso { background:#F2EFF7; border-radius:20px; padding:28px; height:196px; display:flex; flex-direction:column; gap:10px; box-sizing:border-box; }
+.uso .titulo { font-family:'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight:600; font-size:32px; line-height:1.15; color:#4B2275; }
+.uso .texto { font-size:24px; line-height:1.3; color:#5D566C; }
+.reto { background:#F2EFF7; border-radius:20px; padding:28px 32px; display:grid; grid-template-columns:64px 1fr; column-gap:20px; align-items:center; }
+.reto .n { font-family:'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight:600; font-size:44px; line-height:1.1; color:#4B2275; }
+.enlace { font-family:'IBM Plex Mono', 'Courier New', monospace; font-size:44px; line-height:1.2; color:#4B2275; }
+table { font-size:32px; }
+</style>
+</head>
+<body>
+<div id="escena">
+<section id="cover" class="portada" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<div style="position:absolute; left:1240px; top:230px; width:510px; height:578px"><svg aria-label="Mano abierta con sus 21 puntos marcados" width="510" height="578" viewBox="0 0 510 578" style="width:510px; height:578px; flex:none"><g transform="scale(1.7)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#4B2275" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="150" cy="310" r="6" fill="#1D1A24"/><circle cx="105" cy="285" r="6" fill="#1D1A24"/><circle cx="70" cy="250" r="6" fill="#1D1A24"/><circle cx="48" cy="212" r="6" fill="#1D1A24"/><circle cx="32" cy="178" r="8" fill="#C8325F"/><circle cx="112" cy="180" r="6" fill="#1D1A24"/><circle cx="102" cy="125" r="6" fill="#1D1A24"/><circle cx="97" cy="90" r="6" fill="#1D1A24"/><circle cx="93" cy="58" r="8" fill="#C8325F"/><circle cx="148" cy="170" r="6" fill="#1D1A24"/><circle cx="148" cy="108" r="6" fill="#1D1A24"/><circle cx="148" cy="68" r="6" fill="#1D1A24"/><circle cx="148" cy="34" r="8" fill="#C8325F"/><circle cx="182" cy="178" r="6" fill="#1D1A24"/><circle cx="192" cy="122" r="6" fill="#1D1A24"/><circle cx="197" cy="88" r="6" fill="#1D1A24"/><circle cx="201" cy="58" r="8" fill="#C8325F"/><circle cx="212" cy="198" r="6" fill="#1D1A24"/><circle cx="230" cy="155" r="6" fill="#1D1A24"/><circle cx="240" cy="128" r="6" fill="#1D1A24"/><circle cx="248" cy="104" r="8" fill="#C8325F"/></g></svg></div>
+<p class="eyebrow">CLASE · VISIÓN POR COMPUTADORA</p>
+<h1 style="width:1080px">Conteo de dedos con la cámara</h1>
+<p class="lead soft" style="width:1000px; margin-top:40px">Muestras un número con la mano y la computadora lo dice en voz alta.</p>
+<aside>Presentar el objetivo de la clase: entender cómo funciona la aplicación, instalarla en Windows y hacerla correr. Aclarar que no hace falta saber programar. Si es posible, mostrar primero la aplicación funcionando.</aside>
+</section>
+<section id="demo" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">QUÉ HACE</p>
+<h2>Muestras cinco dedos, dice «cinco»</h2>
+<div class="cuerpo">
+<div class="fila centro" style="gap:20px">
+<svg aria-label="Una mano mostrando cinco dedos" width="420" height="476" viewBox="0 0 420 476" style="width:420px; height:476px; flex:none"><g transform="scale(1.4)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+<x-connector class="flecha" style="width:90px"></x-connector>
+<div class="tarjeta" style="width:400px; align-items:center; text-align:center"><p class="verbo">Cámara</p><p class="lead">+ programa</p></div>
+<x-connector class="flecha" style="width:90px"></x-connector>
+<p class="globo">«cinco»</p>
+</div>
+</div>
+<p class="pie">Cuenta dedos levantados: de 0 a 10 usando las dos manos. No reconoce gestos con significado.</p>
+<aside>Explicar la entrada y la salida: entra la imagen de una mano, sale una palabra hablada. Remarcar el límite: un pulgar arriba es «uno» y la señal de victoria es «dos»; cuenta dedos, no interpreta gestos.</aside>
+</section>
+<section id="pasos" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">CÓMO FUNCIONA</p>
+<h2>Cuatro pasos que se repiten</h2>
+<div class="cuerpo">
+<div class="fila centro"><div class="tarjeta" style="width:340px; height:480px"><p class="num">1</p><p class="verbo">Ver</p><p>Toma una foto de la cámara.</p></div><x-connector class="flecha" style="width:72px"></x-connector><div class="tarjeta tarjeta-verde" style="width:340px; height:480px"><p class="num">2</p><p class="verbo">Ubicar</p><p>Encuentra la mano y marca 21 puntos.</p><p class="pastilla pastilla-clara">La parte inteligente</p></div><x-connector class="flecha" style="width:72px"></x-connector><div class="tarjeta" style="width:340px; height:480px"><p class="num">3</p><p class="verbo">Contar</p><p>Revisa qué dedos están levantados.</p></div><x-connector class="flecha" style="width:72px"></x-connector><div class="tarjeta" style="width:340px; height:480px"><p class="num">4</p><p class="verbo">Hablar</p><p>Dice el número cuando se queda quieto.</p></div></div>
+</div>
+<p class="pie">Los cuatro pasos se repiten con cada foto, varias veces por segundo.</p>
+<aside>Dar el mapa completo antes de entrar en detalle: ver, ubicar, contar y hablar. Adelantar que el paso 2 es el único «inteligente» y que le dedicaremos más tiempo; los otros tres son sencillos.</aside>
+</section>
+<section id="ver" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">PASO 1 · VER</p>
+<h2>Un video son muchas fotos seguidas</h2>
+<div class="cuerpo">
+<div class="fila centro" style="gap:28px"><div class="marco"><svg aria-label="Foto de la mano" width="270" height="306" viewBox="0 0 270 306" style="width:270px; height:306px; flex:none"><g transform="scale(0.9)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg><p class="small soft">foto 1</p></div><div class="marco"><svg aria-label="Foto de la mano" width="270" height="306" viewBox="0 0 270 306" style="width:270px; height:306px; flex:none"><g transform="scale(0.9)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg><p class="small soft">foto 2</p></div><div class="marco"><svg aria-label="Foto de la mano" width="270" height="306" viewBox="0 0 270 306" style="width:270px; height:306px; flex:none"><g transform="scale(0.9)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg><p class="small soft">foto 3</p></div><div class="marco"><svg aria-label="Foto de la mano" width="270" height="306" viewBox="0 0 270 306" style="width:270px; height:306px; flex:none"><g transform="scale(0.9)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg><p class="small soft">foto 4</p></div><div class="marco"><svg aria-label="Foto de la mano" width="270" height="306" viewBox="0 0 270 306" style="width:270px; height:306px; flex:none"><g transform="scale(0.9)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg><p class="small soft">foto 5</p></div></div>
+<div class="fila centro" style="gap:20px; margin-top:28px"><p class="small soft">tiempo</p><x-connector class="flecha" style="width:520px"></x-connector></div>
+</div>
+<p class="pie">El programa analiza una foto a la vez. Herramienta: OpenCV.</p>
+<aside>La cámara no entrega «video»: entrega fotos una tras otra. El programa le pide una foto, la analiza y pide la siguiente. OpenCV es la herramienta gratuita que usamos para hablar con la cámara y dibujar en pantalla.</aside>
+</section>
+<section id="inteligente" class="frase" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">PASO 2 · UBICAR</p>
+<div class="crece"></div>
+<h1>La parte inteligente</h1>
+<p class="lead" style="margin-top:36px">¿Cómo encuentra una mano dentro de una foto?</p>
+<div class="crece"></div>
+<aside>Pausa. Este es el corazón de la clase. Preguntar a los alumnos: ¿cómo le explicarían a una computadora qué es una mano? Dejar que propongan ideas antes de seguir.</aside>
+</section>
+<section id="pixeles" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">EL PROBLEMA</p>
+<h2>La computadora solo ve números</h2>
+<div class="cuerpo">
+<div class="fila" style="gap:64px; align-items:flex-start">
+<div class="columna" style="gap:16px; width:440px"><p class="small soft">Lo que vemos nosotros</p><div class="marco"><svg aria-label="Una mano" width="345" height="391" viewBox="0 0 345 391" style="width:345px; height:391px; flex:none"><g transform="scale(1.15)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div></div>
+<div class="columna" style="gap:16px"><p class="small soft">Lo que recibe la computadora (un pedacito)</p>
+<div style="display:grid; grid-template-columns:118px 118px 118px 118px 118px 118px; column-gap:6px; row-gap:6px"><p class="px" style="background:#D4D4D4; color:#1D1A24">212</p><p class="px" style="background:#D0D0D0; color:#1D1A24">208</p><p class="px" style="background:#C9C9C9; color:#1D1A24">201</p><p class="px" style="background:#4D4D4D; color:#FFFFFF">77</p><p class="px" style="background:#C6C6C6; color:#1D1A24">198</p><p class="px" style="background:#CDCDCD; color:#1D1A24">205</p><p class="px" style="background:#D2D2D2; color:#1D1A24">210</p><p class="px" style="background:#606060; color:#FFFFFF">96</p><p class="px" style="background:#BEBEBE; color:#1D1A24">190</p><p class="px" style="background:#525252; color:#FFFFFF">82</p><p class="px" style="background:#B9B9B9; color:#1D1A24">185</p><p class="px" style="background:#404040; color:#FFFFFF">64</p><p class="px" style="background:#CDCDCD; color:#1D1A24">205</p><p class="px" style="background:#585858; color:#FFFFFF">88</p><p class="px" style="background:#545454; color:#FFFFFF">84</p><p class="px" style="background:#4F4F4F; color:#FFFFFF">79</p><p class="px" style="background:#5B5B5B; color:#FFFFFF">91</p><p class="px" style="background:#464646; color:#FFFFFF">70</p><p class="px" style="background:#C7C7C7; color:#1D1A24">199</p><p class="px" style="background:#5C5C5C; color:#FFFFFF">92</p><p class="px" style="background:#565656; color:#FFFFFF">86</p><p class="px" style="background:#535353; color:#FFFFFF">83</p><p class="px" style="background:#505050; color:#FFFFFF">80</p><p class="px" style="background:#C3C3C3; color:#1D1A24">195</p><p class="px" style="background:#C9C9C9; color:#1D1A24">201</p><p class="px" style="background:#BEBEBE; color:#1D1A24">190</p><p class="px" style="background:#555555; color:#FFFFFF">85</p><p class="px" style="background:#515151; color:#FFFFFF">81</p><p class="px" style="background:#BCBCBC; color:#1D1A24">188</p><p class="px" style="background:#CBCBCB; color:#1D1A24">203</p></div></div>
+<div class="columna crece" style="gap:16px; padding-top:44px"><p class="verbo verde">307 200</p><p>puntos de color en una sola foto de 640 × 480.</p><p class="soft">Cada punto son 3 números: rojo, verde y azul.</p></div>
+</div>
+</div>
+<aside>Una foto para la computadora es una tabla enorme de números: cada punto (píxel) guarda cuánta luz hay. En ningún lugar dice «mano». El reto es pasar de casi un millón de números a «aquí hay una mano y estos son sus dedos».</aside>
+</section>
+<section id="aprender" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">LA IDEA CLAVE</p>
+<h2>No se programa: se entrena</h2>
+<div class="cuerpo">
+<div class="fila" style="gap:48px; align-items:stretch">
+<div class="tarjeta" style="width:808px"><p class="pastilla pastilla-gris">No funciona</p><h3>Escribir reglas a mano</h3><p>«Si este punto es de tal color y el de al lado también…»</p><p class="soft">Imposible: cada mano, cada luz y cada posición es distinta.</p></div>
+<div class="tarjeta tarjeta-clara" style="width:808px"><p class="pastilla pastilla-verde">Así funciona</p><h3>Aprender de ejemplos</h3><p>Se le muestran miles de fotos de manos con la respuesta correcta.</p><p class="soft">El programa descubre por sí solo qué buscar.</p></div>
+</div>
+</div>
+<p class="pie">A esto se le llama aprendizaje automático (en inglés, machine learning).</p>
+<aside>Comparar con cómo aprende un niño a reconocer un perro: nadie le da reglas, ve muchos ejemplos. Aquí pasa lo mismo: en vez de escribir instrucciones, se le dan ejemplos resueltos y el programa ajusta solo su forma de decidir.</aside>
+</section>
+<section id="entrenar" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">ANTES · LO HIZO GOOGLE</p>
+<h2>Aprendió de miles de fotos resueltas</h2>
+<div class="cuerpo">
+<div class="fila centro" style="align-items:stretch">
+<div class="tarjeta" style="width:470px"><p class="num">1 · Ejemplos</p><div class="fila" style="gap:16px"><svg aria-label="Foto de ejemplo con los puntos marcados" width="195" height="221" viewBox="0 0 195 221" style="width:195px; height:221px; flex:none"><g transform="scale(0.65)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#4B2275" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="150" cy="310" r="6" fill="#1D1A24"/><circle cx="105" cy="285" r="6" fill="#1D1A24"/><circle cx="70" cy="250" r="6" fill="#1D1A24"/><circle cx="48" cy="212" r="6" fill="#1D1A24"/><circle cx="32" cy="178" r="8" fill="#C8325F"/><circle cx="112" cy="180" r="6" fill="#1D1A24"/><circle cx="102" cy="125" r="6" fill="#1D1A24"/><circle cx="97" cy="90" r="6" fill="#1D1A24"/><circle cx="93" cy="58" r="8" fill="#C8325F"/><circle cx="148" cy="170" r="6" fill="#1D1A24"/><circle cx="148" cy="108" r="6" fill="#1D1A24"/><circle cx="148" cy="68" r="6" fill="#1D1A24"/><circle cx="148" cy="34" r="8" fill="#C8325F"/><circle cx="182" cy="178" r="6" fill="#1D1A24"/><circle cx="192" cy="122" r="6" fill="#1D1A24"/><circle cx="197" cy="88" r="6" fill="#1D1A24"/><circle cx="201" cy="58" r="8" fill="#C8325F"/><circle cx="212" cy="198" r="6" fill="#1D1A24"/><circle cx="230" cy="155" r="6" fill="#1D1A24"/><circle cx="240" cy="128" r="6" fill="#1D1A24"/><circle cx="248" cy="104" r="8" fill="#C8325F"/></g></svg><svg aria-label="Otra foto de ejemplo" width="195" height="221" viewBox="0 0 195 221" style="width:195px; height:221px; flex:none"><g transform="scale(0.65)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#4B2275" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="150" cy="310" r="6" fill="#1D1A24"/><circle cx="105" cy="285" r="6" fill="#1D1A24"/><circle cx="70" cy="250" r="6" fill="#1D1A24"/><circle cx="48" cy="212" r="6" fill="#1D1A24"/><circle cx="32" cy="178" r="8" fill="#C8325F"/><circle cx="112" cy="180" r="6" fill="#1D1A24"/><circle cx="102" cy="125" r="6" fill="#1D1A24"/><circle cx="97" cy="90" r="6" fill="#1D1A24"/><circle cx="93" cy="58" r="8" fill="#C8325F"/><circle cx="148" cy="170" r="6" fill="#1D1A24"/><circle cx="148" cy="108" r="6" fill="#1D1A24"/><circle cx="148" cy="68" r="6" fill="#1D1A24"/><circle cx="148" cy="34" r="8" fill="#C8325F"/><circle cx="182" cy="178" r="6" fill="#1D1A24"/><circle cx="192" cy="122" r="6" fill="#1D1A24"/><circle cx="197" cy="88" r="6" fill="#1D1A24"/><circle cx="201" cy="58" r="8" fill="#C8325F"/><circle cx="212" cy="198" r="6" fill="#1D1A24"/><circle cx="230" cy="155" r="6" fill="#1D1A24"/><circle cx="240" cy="128" r="6" fill="#1D1A24"/><circle cx="248" cy="104" r="8" fill="#C8325F"/></g></svg></div><p>Unas 30 000 fotos con los 21 puntos marcados por personas.</p></div>
+<div class="columna centro"><x-connector class="flecha" style="width:110px"></x-connector></div>
+<div class="tarjeta" style="width:470px"><p class="num">2 · Entrenamiento</p><p>Adivina los puntos.</p><p>Compara con la respuesta.</p><p>Se corrige un poquito.</p><p class="soft">Y repite millones de veces.</p></div>
+<div class="columna centro"><x-connector class="flecha" style="width:110px"></x-connector></div>
+<div class="tarjeta tarjeta-verde" style="width:470px"><p class="num">3 · Modelo</p><p>Lo aprendido queda guardado en un archivo de 8 MB.</p><p class="small mono">hand_landmarker.task</p></div>
+</div>
+</div>
+<p class="pie">Nosotros no entrenamos nada: descargamos el modelo ya listo.</p>
+<aside>El entrenamiento es prueba y error a gran escala: el programa adivina dónde están los puntos, se compara con lo que marcaron las personas y se ajusta un poco. Después de millones de repeticiones acierta casi siempre. El resultado es un archivo, el «modelo». Dato de la documentación de MediaPipe: unas 30 000 fotos reales anotadas a mano, además de manos generadas por computadora.</aside>
+</section>
+<section id="usar" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">AHORA · EN NUESTRA APLICACIÓN</p>
+<h2>Entra una foto, salen 21 puntos</h2>
+<div class="cuerpo">
+<div class="fila centro" style="gap:12px">
+<div class="marco"><svg aria-label="Foto nueva de una mano" width="450" height="510" viewBox="0 0 450 510" style="width:450px; height:510px; flex:none"><g transform="scale(1.5)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg><p class="small soft">Foto nueva</p></div>
+<x-connector class="flecha" style="width:100px"></x-connector>
+<div class="tarjeta tarjeta-verde" style="width:400px; align-items:center; text-align:center"><p class="verbo">Modelo</p><p>ya entrenado</p></div>
+<x-connector class="flecha" style="width:100px"></x-connector>
+<div class="marco"><svg aria-label="La misma mano con 21 puntos marcados" width="450" height="510" viewBox="0 0 450 510" style="width:450px; height:510px; flex:none"><g transform="scale(1.5)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#4B2275" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="150" cy="310" r="6" fill="#1D1A24"/><circle cx="105" cy="285" r="6" fill="#1D1A24"/><circle cx="70" cy="250" r="6" fill="#1D1A24"/><circle cx="48" cy="212" r="6" fill="#1D1A24"/><circle cx="32" cy="178" r="8" fill="#C8325F"/><circle cx="112" cy="180" r="6" fill="#1D1A24"/><circle cx="102" cy="125" r="6" fill="#1D1A24"/><circle cx="97" cy="90" r="6" fill="#1D1A24"/><circle cx="93" cy="58" r="8" fill="#C8325F"/><circle cx="148" cy="170" r="6" fill="#1D1A24"/><circle cx="148" cy="108" r="6" fill="#1D1A24"/><circle cx="148" cy="68" r="6" fill="#1D1A24"/><circle cx="148" cy="34" r="8" fill="#C8325F"/><circle cx="182" cy="178" r="6" fill="#1D1A24"/><circle cx="192" cy="122" r="6" fill="#1D1A24"/><circle cx="197" cy="88" r="6" fill="#1D1A24"/><circle cx="201" cy="58" r="8" fill="#C8325F"/><circle cx="212" cy="198" r="6" fill="#1D1A24"/><circle cx="230" cy="155" r="6" fill="#1D1A24"/><circle cx="240" cy="128" r="6" fill="#1D1A24"/><circle cx="248" cy="104" r="8" fill="#C8325F"/></g></svg><p class="small soft">21 puntos ubicados</p></div>
+</div>
+</div>
+<p class="pie">Nunca vio tu mano, pero vio miles parecidas.</p>
+<aside>Usar el modelo es rápido: recibe una foto que nunca vio y devuelve los 21 puntos. Por eso funciona con manos de cualquier persona. Mencionar que la herramienta se llama MediaPipe y es gratuita.</aside>
+</section>
+<section id="etapas" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">POR DENTRO</p>
+<h2>El modelo trabaja en dos etapas</h2>
+<div class="cuerpo">
+<div class="fila centro" style="align-items:stretch">
+<div class="tarjeta" style="width:740px"><h3>1 · ¿Dónde está la mano?</h3>
+<div style="position:relative; width:668px; height:380px; background:#DDD7E7; border-radius:16px">
+<div style="position:absolute; left:380px; top:70px; width:210px; height:238px"><svg aria-label="Mano pequeña dentro de la foto" width="210" height="238" viewBox="0 0 210 238" style="width:210px; height:238px; flex:none"><g transform="scale(0.7)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
+<div style="position:absolute; left:360px; top:50px; width:250px; height:278px; border:5px dashed #C8325F; border-radius:12px; box-sizing:border-box"></div>
+</div>
+<p>Busca la palma en toda la foto y la encierra en un recuadro.</p></div>
+<div class="columna centro"><x-connector class="flecha" style="width:100px"></x-connector></div>
+<div class="tarjeta" style="width:740px"><h3>2 · ¿Dónde está cada punto?</h3>
+<div class="fila centro" style="height:380px"><div style="border:5px dashed #C8325F; border-radius:12px; padding:8px; display:flex"><svg aria-label="El recuadro ampliado con los 21 puntos" width="300" height="340" viewBox="0 0 300 340" style="width:300px; height:340px; flex:none"><g transform="scale(1.0)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#4B2275" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="150" cy="310" r="6" fill="#1D1A24"/><circle cx="105" cy="285" r="6" fill="#1D1A24"/><circle cx="70" cy="250" r="6" fill="#1D1A24"/><circle cx="48" cy="212" r="6" fill="#1D1A24"/><circle cx="32" cy="178" r="8" fill="#C8325F"/><circle cx="112" cy="180" r="6" fill="#1D1A24"/><circle cx="102" cy="125" r="6" fill="#1D1A24"/><circle cx="97" cy="90" r="6" fill="#1D1A24"/><circle cx="93" cy="58" r="8" fill="#C8325F"/><circle cx="148" cy="170" r="6" fill="#1D1A24"/><circle cx="148" cy="108" r="6" fill="#1D1A24"/><circle cx="148" cy="68" r="6" fill="#1D1A24"/><circle cx="148" cy="34" r="8" fill="#C8325F"/><circle cx="182" cy="178" r="6" fill="#1D1A24"/><circle cx="192" cy="122" r="6" fill="#1D1A24"/><circle cx="197" cy="88" r="6" fill="#1D1A24"/><circle cx="201" cy="58" r="8" fill="#C8325F"/><circle cx="212" cy="198" r="6" fill="#1D1A24"/><circle cx="230" cy="155" r="6" fill="#1D1A24"/><circle cx="240" cy="128" r="6" fill="#1D1A24"/><circle cx="248" cy="104" r="8" fill="#C8325F"/></g></svg></div></div>
+<p>Mira solo el recuadro y ubica los 21 puntos.</p></div>
+</div>
+</div>
+<aside>Son dos modelos encadenados. El primero recorre toda la foto buscando palmas y entrega un recuadro. El segundo recibe solo ese recuadro ampliado y ubica los 21 puntos con precisión. Así es más rápido: el trabajo fino se hace sobre un pedazo pequeño de la imagen.</aside>
+</section>
+<section id="puntos" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">LO QUE ENTREGA</p>
+<h2>El resultado: 21 puntos numerados</h2>
+<div class="cuerpo">
+<div class="fila" style="gap:120px; align-items:center">
+<div style="position:relative; width:510px; height:578px; flex:none; margin-left:60px"><svg aria-label="Mano con los 21 puntos numerados del 0 al 20" width="510" height="578" viewBox="0 0 510 578" style="position:absolute; left:0; top:0; width:510px; height:578px; flex:none"><g transform="scale(1.7)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#4B2275" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="150" cy="310" r="6" fill="#1D1A24"/><circle cx="105" cy="285" r="6" fill="#1D1A24"/><circle cx="70" cy="250" r="6" fill="#1D1A24"/><circle cx="48" cy="212" r="6" fill="#1D1A24"/><circle cx="32" cy="178" r="8" fill="#C8325F"/><circle cx="112" cy="180" r="6" fill="#1D1A24"/><circle cx="102" cy="125" r="6" fill="#1D1A24"/><circle cx="97" cy="90" r="6" fill="#1D1A24"/><circle cx="93" cy="58" r="8" fill="#C8325F"/><circle cx="148" cy="170" r="6" fill="#1D1A24"/><circle cx="148" cy="108" r="6" fill="#1D1A24"/><circle cx="148" cy="68" r="6" fill="#1D1A24"/><circle cx="148" cy="34" r="8" fill="#C8325F"/><circle cx="182" cy="178" r="6" fill="#1D1A24"/><circle cx="192" cy="122" r="6" fill="#1D1A24"/><circle cx="197" cy="88" r="6" fill="#1D1A24"/><circle cx="201" cy="58" r="8" fill="#C8325F"/><circle cx="212" cy="198" r="6" fill="#1D1A24"/><circle cx="230" cy="155" r="6" fill="#1D1A24"/><circle cx="240" cy="128" r="6" fill="#1D1A24"/><circle cx="248" cy="104" r="8" fill="#C8325F"/></g></svg><p class="pt" style="position:absolute; left:271px; top:515px">0</p><p class="pt" style="position:absolute; left:132px; top:450px">1</p><p class="pt" style="position:absolute; left:73px; top:391px">2</p><p class="pt" style="position:absolute; left:36px; top:326px">3</p><p class="pt pt-punta" style="position:absolute; left:8px; top:269px">4</p><p class="pt" style="position:absolute; left:180px; top:320px">5</p><p class="pt" style="position:absolute; left:189px; top:200px">6</p><p class="pt" style="position:absolute; left:181px; top:141px">7</p><p class="pt pt-punta" style="position:absolute; left:174px; top:87px">8</p><p class="pt" style="position:absolute; left:242px; top:303px">9</p><p class="pt" style="position:absolute; left:268px; top:172px">10</p><p class="pt" style="position:absolute; left:268px; top:104px">11</p><p class="pt pt-punta" style="position:absolute; left:268px; top:46px">12</p><p class="pt" style="position:absolute; left:299px; top:317px">13</p><p class="pt" style="position:absolute; left:342px; top:195px">14</p><p class="pt" style="position:absolute; left:351px; top:138px">15</p><p class="pt pt-punta" style="position:absolute; left:358px; top:87px">16</p><p class="pt" style="position:absolute; left:350px; top:351px">17</p><p class="pt" style="position:absolute; left:407px; top:252px">18</p><p class="pt" style="position:absolute; left:424px; top:206px">19</p><p class="pt pt-punta" style="position:absolute; left:438px; top:165px">20</p></div>
+<div class="columna crece" style="gap:36px">
+<div class="columna" style="gap:4px"><h3>El 0 es la muñeca</h3><p class="soft">Todo se mide desde ahí.</p></div>
+<div class="columna" style="gap:4px"><h3>Cuatro puntos por dedo</h3><p class="soft">La base, dos nudillos y la punta.</p></div>
+<div class="columna" style="gap:4px"><h3 class="naranja">Puntas: 4, 8, 12, 16 y 20</h3><p class="soft">Pulgar, índice, medio, anular y meñique.</p></div>
+</div>
+</div>
+</div>
+<aside>Recorrer la mano con el puntero: el 0 es la muñeca; el pulgar va del 1 al 4, el índice del 5 al 8, y así hasta el meñique (17 al 20). Las puntas, en naranja, son las que más usaremos para contar. Pedir a los alumnos que ubiquen los puntos en su propia mano.</aside>
+</section>
+<section id="numeros" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">LO QUE ENTREGA</p>
+<h2>Cada punto son tres números</h2>
+<div class="cuerpo">
+<div class="fila" style="gap:96px; align-items:flex-start">
+<div class="columna" style="gap:16px; width:900px">
+<table>
+<tr><th style="width:46%">Punto</th><th>x</th><th>y</th><th>z</th></tr>
+<tr><td>0 · muñeca</td><td>0,52</td><td>0,91</td><td>0,00</td></tr>
+<tr><td>4 · punta del pulgar</td><td>0,21</td><td>0,55</td><td>−0,06</td></tr>
+<tr><td>8 · punta del índice</td><td>0,36</td><td>0,18</td><td>−0,09</td></tr>
+<tr><td>12 · punta del medio</td><td>0,50</td><td>0,10</td><td>−0,10</td></tr>
+<tr><td>… hasta el 20</td><td>…</td><td>…</td><td>…</td></tr>
+</table>
+<p class="small soft">Valores de ejemplo.</p>
+</div>
+<div class="columna crece" style="gap:16px"><p class="gigante verde">21 × 3</p><p class="lead">= 63 números por mano</p><p class="soft" style="margin-top:20px">x: horizontal · y: vertical · z: profundidad</p></div>
+</div>
+</div>
+<aside>El modelo convierte casi un millón de números (la foto) en solo 63: la posición de cada punto. x dice qué tan a la derecha está, y qué tan abajo, z qué tan cerca de la cámara. Con esos 63 números ya se puede razonar con matemática simple.</aside>
+</section>
+<section id="regla" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">PASO 3 · CONTAR</p>
+<h2>¿Levantado? Compara dos distancias</h2>
+<div class="cuerpo">
+<div class="fila" style="gap:48px; align-items:stretch"><div class="tarjeta tarjeta-clara" style="width:808px; gap:8px"><h3>Dedo levantado</h3>
+<div class="fila" style="gap:28px"><div style="position:relative; width:340px; height:400px; flex:none"><svg aria-label="Dedo estirado: la punta queda lejos de la muñeca" width="340" height="400" viewBox="0 0 340 400" style="position:absolute; left:0; top:0; width:340px; height:400px"><path d="M60 370 L150 240" fill="none" stroke="#E3DDEE" stroke-width="70" stroke-linecap="round"/><path d="M150 240 L165 160 L172 100 L178 40" fill="none" stroke="#E3DDEE" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 370 L150 240 " fill="none" stroke="#1D1A24" stroke-width="3" stroke-linecap="round"/><path d="M150 240 L165 160 L172 100 L178 40" fill="none" stroke="#1D1A24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 370 L178 40" fill="none" stroke="#C8325F" stroke-width="5" stroke-dasharray="12 10" stroke-linecap="round"/><path d="M60 370 L165 160" fill="none" stroke="#4B2275" stroke-width="5" stroke-dasharray="3 10" stroke-linecap="round"/><circle cx="150" cy="240" r="6" fill="#1D1A24"/><circle cx="172" cy="100" r="6" fill="#1D1A24"/><circle cx="60" cy="370" r="10" fill="#1D1A24"/><circle cx="165" cy="160" r="12" fill="#4B2275"/><circle cx="178" cy="40" r="12" fill="#C8325F"/></svg><p class="tag-o" style="position:absolute; left:198px; top:22px; width:110px">punta</p><p class="tag-g" style="position:absolute; left:20px; top:142px; width:126px; text-align:right">nudillo</p><p class="tag-k" style="position:absolute; left:84px; top:354px; width:130px">muñeca</p></div>
+<div class="columna" style="gap:10px; width:360px"><p class="tag-o">De la muñeca a la punta</p><div class="barra barra-o" style="width:333px"></div>
+<p class="tag-g" style="margin-top:20px">De la muñeca al nudillo</p><div class="barra barra-g" style="width:223px"></div>
+<p style="margin-top:28px; font-weight:700">La punta está más lejos: cuenta 1.</p></div></div></div><div class="tarjeta " style="width:808px; gap:8px"><h3>Dedo doblado</h3>
+<div class="fila" style="gap:28px"><div style="position:relative; width:340px; height:400px; flex:none"><svg aria-label="Dedo doblado: la punta queda cerca de la muñeca" width="340" height="400" viewBox="0 0 340 400" style="position:absolute; left:0; top:0; width:340px; height:400px"><path d="M60 370 L150 240" fill="none" stroke="#E3DDEE" stroke-width="70" stroke-linecap="round"/><path d="M150 240 L165 160 L215 185 L185 225" fill="none" stroke="#E3DDEE" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 370 L150 240 " fill="none" stroke="#1D1A24" stroke-width="3" stroke-linecap="round"/><path d="M150 240 L165 160 L215 185 L185 225" fill="none" stroke="#1D1A24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 370 L185 225" fill="none" stroke="#C8325F" stroke-width="5" stroke-dasharray="12 10" stroke-linecap="round"/><path d="M60 370 L165 160" fill="none" stroke="#4B2275" stroke-width="5" stroke-dasharray="3 10" stroke-linecap="round"/><circle cx="150" cy="240" r="6" fill="#1D1A24"/><circle cx="215" cy="185" r="6" fill="#1D1A24"/><circle cx="60" cy="370" r="10" fill="#1D1A24"/><circle cx="165" cy="160" r="12" fill="#4B2275"/><circle cx="185" cy="225" r="12" fill="#C8325F"/></svg><p class="tag-o" style="position:absolute; left:204px; top:232px; width:110px">punta</p><p class="tag-g" style="position:absolute; left:20px; top:142px; width:126px; text-align:right">nudillo</p><p class="tag-k" style="position:absolute; left:84px; top:354px; width:130px">muñeca</p></div>
+<div class="columna" style="gap:10px; width:360px"><p class="tag-o">De la muñeca a la punta</p><div class="barra barra-o" style="width:182px"></div>
+<p class="tag-g" style="margin-top:20px">De la muñeca al nudillo</p><div class="barra barra-g" style="width:223px"></div>
+<p style="margin-top:28px; font-weight:700">La punta está más cerca: no cuenta.</p></div></div></div></div>
+</div>
+<aside>Esta es la regla que escribimos nosotros, y es solo una comparación. Pedir a los alumnos que estiren y doblen un dedo: estirado, la punta es lo más lejano a la muñeca; doblado, la punta vuelve hacia la palma y queda más cerca que el nudillo. Se repite para índice, medio, anular y meñique.</aside>
+</section>
+<section id="pulgar" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">PASO 3 · CONTAR</p>
+<h2>El pulgar se revisa aparte</h2>
+<div class="cuerpo">
+<div class="fila" style="gap:48px; align-items:stretch">
+<div class="tarjeta tarjeta-clara" style="width:808px"><div class="fila" style="gap:36px"><svg aria-label="Mano con el pulgar estirado hacia afuera" width="345" height="391" viewBox="0 0 345 391" style="width:345px; height:391px; flex:none"><g transform="scale(1.15)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 310 L105 285 L70 250 L48 212 L32 178 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#4B2275" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="150" cy="310" r="6" fill="#1D1A24"/><circle cx="105" cy="285" r="6" fill="#1D1A24"/><circle cx="70" cy="250" r="6" fill="#1D1A24"/><circle cx="48" cy="212" r="6" fill="#1D1A24"/><circle cx="32" cy="178" r="8" fill="#C8325F"/><circle cx="112" cy="180" r="6" fill="#1D1A24"/><circle cx="102" cy="125" r="6" fill="#1D1A24"/><circle cx="97" cy="90" r="6" fill="#1D1A24"/><circle cx="93" cy="58" r="8" fill="#C8325F"/><circle cx="148" cy="170" r="6" fill="#1D1A24"/><circle cx="148" cy="108" r="6" fill="#1D1A24"/><circle cx="148" cy="68" r="6" fill="#1D1A24"/><circle cx="148" cy="34" r="8" fill="#C8325F"/><circle cx="182" cy="178" r="6" fill="#1D1A24"/><circle cx="192" cy="122" r="6" fill="#1D1A24"/><circle cx="197" cy="88" r="6" fill="#1D1A24"/><circle cx="201" cy="58" r="8" fill="#C8325F"/><circle cx="212" cy="198" r="6" fill="#1D1A24"/><circle cx="230" cy="155" r="6" fill="#1D1A24"/><circle cx="240" cy="128" r="6" fill="#1D1A24"/><circle cx="248" cy="104" r="8" fill="#C8325F"/></g></svg><div class="columna" style="gap:8px"><p class="gigante verde">5</p><h3>Pulgar recto y abierto</h3><p class="soft">Se aleja del meñique: cuenta.</p></div></div></div>
+<div class="tarjeta" style="width:808px"><div class="fila" style="gap:36px"><svg aria-label="Mano con el pulgar doblado sobre la palma" width="345" height="391" viewBox="0 0 345 391" style="width:345px; height:391px; flex:none"><g transform="scale(1.15)"><path d="M150 310 L105 285 L112 180 L148 170 L182 178 L212 198 Z" fill="#E3DDEE" stroke="#E3DDEE" stroke-width="30" stroke-linejoin="round"/><path d="M150 310 L105 285 L92 248 L112 220 L140 212 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#E3DDEE" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 310 L105 285 L92 248 L112 220 L140 212 M150 310 L112 180 L102 125 L97 90 L93 58 M112 180 L148 170 L148 108 L148 68 L148 34 M148 170 L182 178 L192 122 L197 88 L201 58 M182 178 L212 198 L230 155 L240 128 L248 104 M150 310 L212 198" fill="none" stroke="#4B2275" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="150" cy="310" r="6" fill="#1D1A24"/><circle cx="105" cy="285" r="6" fill="#1D1A24"/><circle cx="92" cy="248" r="6" fill="#1D1A24"/><circle cx="112" cy="220" r="6" fill="#1D1A24"/><circle cx="140" cy="212" r="8" fill="#C8325F"/><circle cx="112" cy="180" r="6" fill="#1D1A24"/><circle cx="102" cy="125" r="6" fill="#1D1A24"/><circle cx="97" cy="90" r="6" fill="#1D1A24"/><circle cx="93" cy="58" r="8" fill="#C8325F"/><circle cx="148" cy="170" r="6" fill="#1D1A24"/><circle cx="148" cy="108" r="6" fill="#1D1A24"/><circle cx="148" cy="68" r="6" fill="#1D1A24"/><circle cx="148" cy="34" r="8" fill="#C8325F"/><circle cx="182" cy="178" r="6" fill="#1D1A24"/><circle cx="192" cy="122" r="6" fill="#1D1A24"/><circle cx="197" cy="88" r="6" fill="#1D1A24"/><circle cx="201" cy="58" r="8" fill="#C8325F"/><circle cx="212" cy="198" r="6" fill="#1D1A24"/><circle cx="230" cy="155" r="6" fill="#1D1A24"/><circle cx="240" cy="128" r="6" fill="#1D1A24"/><circle cx="248" cy="104" r="8" fill="#C8325F"/></g></svg><div class="columna" style="gap:8px"><p class="gigante">4</p><h3>Pulgar doblado sobre la palma</h3><p class="soft">Se acerca al meñique: no cuenta.</p></div></div></div>
+</div>
+</div>
+<p class="pie">Es el dedo donde más se equivoca. Consejo: separarlo bien de la mano.</p>
+<aside>El pulgar no se dobla hacia la muñeca sino de costado, así que la regla anterior no sirve. Para él se revisan dos cosas: que esté casi recto y que su punta se aleje de la base del meñique. Advertir que la diferencia entre cuatro y cinco es el error más frecuente.</aside>
+</section>
+<section id="hablar" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">PASO 4 · HABLAR</p>
+<h2>Espera medio segundo antes de hablar</h2>
+<div class="cuerpo">
+<p class="small soft" style="margin-bottom:16px">Lo que cuenta en cada foto:</p>
+<div class="fila" style="gap:12px"><p class="cuadro cuadro-gris">2</p><p class="cuadro cuadro-gris">4</p><p class="cuadro cuadro-gris">5</p><p class="cuadro cuadro-gris">4</p><p class="cuadro cuadro-verde">5</p><p class="cuadro cuadro-verde">5</p><p class="cuadro cuadro-verde">5</p><p class="cuadro cuadro-verde">5</p><p class="cuadro cuadro-verde">5</p><p class="cuadro cuadro-verde">5</p><x-connector class="flecha" style="width:96px"></x-connector><p class="globo" style="font-size:72px; padding:20px 36px">«cinco»</p></div>
+<div class="fila" style="gap:12px; margin-top:16px"><p class="llave llave-gris" style="width:452px">Cambiando: todavía no habla</p><p class="llave llave-verde" style="width:684px">Igual durante medio segundo: habla</p></div>
+</div>
+<p class="pie">Lo dice una sola vez. Sin la espera repetiría «cinco, cinco, cinco…» en cada foto.</p>
+<aside>Mientras la mano se mueve el conteo salta de un número a otro. El programa espera a que el mismo número se repita durante medio segundo y recién entonces lo dice, una sola vez. Vuelve a hablar si el número cambia o si se quita la mano y se muestra de nuevo. La voz es la que ya trae la computadora.</aside>
+</section>
+<section id="reparto" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">RESUMEN</p>
+<h2>Quién hace cada parte</h2>
+<div class="cuerpo">
+<div class="fila" style="gap:48px; align-items:stretch">
+<div class="tarjeta tarjeta-verde" style="width:808px"><p class="pastilla pastilla-clara">Lo difícil: ver</p><h3>El modelo (MediaPipe)</h3><p>Encuentra los 21 puntos de la mano.</p><p>Aprendió de miles de ejemplos.</p><p>Lo entrenó Google; nosotros lo descargamos.</p></div>
+<div class="tarjeta" style="width:808px"><p class="pastilla pastilla-gris">Lo fácil: contar</p><h3>Nuestro programa</h3><p>Compara distancias entre puntos.</p><p>Son reglas escritas a mano.</p><p>Unas 200 líneas de Python.</p></div>
+</div>
+</div>
+<p class="pie lead" style="color:#1D1A24">Ver se aprende con ejemplos. Contar se programa con reglas.</p>
+<aside>Cerrar la parte conceptual. La «inteligencia» está en el modelo, que alguien más entrenó. Nuestro aporte es una regla simple encima de sus resultados. Esta combinación (modelo ya entrenado + reglas propias) es la forma más común de crear aplicaciones con inteligencia artificial.</aside>
+</section>
+<section id="instalar" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">PRÁCTICA · UNA SOLA VEZ</p>
+<h2>Instalar en Windows: cinco pasos</h2>
+<div class="cuerpo">
+<div class="columna" style="gap:20px"><div class="paso"><p class="bola">1</p><div class="columna"><p class="que">Instalar Python 3.12</p><p class="como">Marcar «Add python.exe to PATH».</p></div></div><div class="paso"><p class="bola">2</p><div class="columna"><p class="que">Descargar el ZIP y extraerlo</p><p class="mono verde">ollerenac-uni.github.io/conteo-dedos</p></div></div><div class="paso"><p class="bola">3</p><div class="columna"><p class="que">Abrir la terminal en la carpeta</p><p class="como">Escribir cmd en la barra de dirección.</p></div></div><div class="paso"><p class="bola">4</p><div class="columna"><p class="que">Crear el entorno</p><p class="mono verde">python -m venv .venv</p></div></div><div class="paso"><p class="bola">5</p><div class="columna"><p class="que">Instalar las herramientas</p><p class="mono verde">.venv\Scripts\python -m pip install -r requirements.txt</p></div></div></div>
+</div>
+<aside>Hacer los cinco pasos junto con los alumnos, uno por uno. El error más común es no marcar «Add python.exe to PATH» en el instalador. El paso 5 descarga MediaPipe y OpenCV y puede tardar varios minutos. La guía completa, con solución de problemas, está en la página de la clase.</aside>
+</section>
+<section id="correr" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">PRÁCTICA · CADA VEZ</p>
+<h2>Correrlo y probarlo</h2>
+<div class="cuerpo">
+<p class="comando">.venv\Scripts\python hand_number.py</p>
+<div class="fila" style="gap:32px; align-items:stretch; margin-top:40px">
+<div class="tarjeta" style="width:533px"><p class="num">1</p><h3>Muestra la mano</h3><p class="soft">Frente a la cámara, con la palma hacia ella.</p></div>
+<div class="tarjeta" style="width:533px"><p class="num">2</p><h3>Mantenla quieta</h3><p class="soft">Medio segundo, y dice el número.</p></div>
+<div class="tarjeta" style="width:533px"><p class="num">3</p><h3>Para salir</h3><p class="soft">Clic en la ventana y tecla q.</p></div>
+</div>
+</div>
+<p class="pie">Cuenta mejor con buena luz de frente, la mano completa en la imagen y las manos separadas.</p>
+<aside>Correr el comando en la misma terminal del paso anterior. Se abre una ventana con el video, la mano dibujada con puntos y el número en grande. Probar del cero al diez. Si no abre la cámara, cerrar Zoom o Meet; si hay dos cámaras, agregar --camera 1 al final del comando.</aside>
+</section>
+<section id="usos" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">QUÉ MÁS SE PUEDE HACER</p>
+<h2>La misma base sirve para mucho más</h2>
+<div class="cuerpo">
+<p style="margin-bottom:36px">El modelo es el mismo. Solo cambia la regla que escribimos encima de los 21 puntos.</p>
+<div class="usos"><div class="uso"><p class="titulo">Control sin tocar</p><p class="texto">Volumen, diapositivas o video con un gesto.</p></div><div class="uso"><p class="titulo">Lengua de señas</p><p class="texto">Reconocer letras y números para aprender o traducir.</p></div><div class="uso"><p class="titulo">Juegos</p><p class="texto">Piedra, papel o tijera contra la computadora.</p></div><div class="uso"><p class="titulo">Educación infantil</p><p class="texto">Aprender a contar y sumar con los dedos.</p></div><div class="uso"><p class="titulo">Casa y electrónica</p><p class="texto">Encender luces o motores con Arduino.</p></div><div class="uso"><p class="titulo">Rehabilitación</p><p class="texto">Medir cuánto abre y cierra la mano un paciente.</p></div><div class="uso"><p class="titulo">Pantallas públicas</p><p class="texto">Cajeros y kioscos sin tocar botones.</p></div><div class="uso"><p class="titulo">Robots</p><p class="texto">Una mano robótica que copia la tuya.</p></div></div>
+</div>
+<aside>Todas estas aplicaciones usan el mismo modelo de 21 puntos; lo que cambia es la regla. Por ejemplo, para piedra, papel o tijera: cero dedos es piedra, dos es tijera y cinco es papel. Preguntar a los alumnos qué aplicación harían ellos.</aside>
+</section>
+<section id="cierre" class="final" data-transition="fade">
+<svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:0px; top:0px; width:76px; height:76px"><path d="M0 0 L76 0 L0 76 Z" fill="#C8102E"/></svg><svg aria-label="Esquina roja de la plantilla" width="76" height="76" viewBox="0 0 76 76" style="position:absolute; left:1844px; top:1004px; width:76px; height:76px"><path d="M76 76 L0 76 L76 0 Z" fill="#C8102E"/></svg><img src="plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao" style="position:absolute; left:1400px; top:22px; width:486px; height:110px; object-fit:contain">
+<p class="eyebrow">PARA PRACTICAR</p>
+<h2>Ahora te toca</h2>
+<div class="columna" style="gap:20px; width:1200px"><div class="reto"><p class="n">1</p><p>Cambia las palabras a otro idioma en la lista WORDS.</p></div><div class="reto"><p class="n">2</p><p>Prueba con --hold 0.2 y con --hold 2. ¿Qué cambia?</p></div><div class="reto"><p class="n">3</p><p>¿Qué distancias medirías para reconocer un «OK»?</p></div></div>
+<div class="crece"></div>
+<p class="small soft">Guía paso a paso y descarga:</p>
+<p class="enlace">ollerenac-uni.github.io/conteo-dedos</p>
+<aside>Tres retos de menor a mayor dificultad. El primero solo cambia texto; el segundo muestra el efecto de la espera; el tercero invita a diseñar una regla nueva mirando los 21 puntos (pista: la distancia entre el punto 4 y el punto 8). Dejar la dirección de la página para que repitan la instalación en casa.</aside>
+</section>
+</div>
+<div id="notas" hidden></div>
+<div id="barra">
+  <a href="../">Volver a la clase</a>
+  <button id="ant" aria-label="Diapositiva anterior">←</button>
+  <span id="contador"></span>
+  <button id="sig" aria-label="Diapositiva siguiente">→</button>
+  <button id="btn-notas">Notas (N)</button>
+  <button id="btn-pantalla">Pantalla completa (F)</button>
+</div>
+<script>
+(function () {
+  var escena = document.getElementById('escena');
+  var laminas = Array.prototype.slice.call(escena.children);
+  var contador = document.getElementById('contador');
+  var notas = document.getElementById('notas');
+  var actual = 0;
+  function ajustar() {
+    var k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    escena.style.transform = 'scale(' + k + ') translate(-50%, -50%)';
+  }
+  function ir(n) {
+    actual = Math.max(0, Math.min(laminas.length - 1, n));
+    laminas.forEach(function (s, i) { s.classList.toggle('activa', i === actual); });
+    contador.textContent = (actual + 1) + ' / ' + laminas.length;
+    var a = laminas[actual].querySelector('aside');
+    notas.textContent = a ? a.textContent.trim() : '';
+    if (location.hash !== '#' + (actual + 1)) history.replaceState(null, '', '#' + (actual + 1));
+  }
+  function desdeHash() {
+    var n = parseInt(location.hash.replace('#', ''), 10);
+    ir(isNaN(n) ? 0 : n - 1);
+  }
+  function pantalla() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  }
+  document.getElementById('ant').onclick = function () { ir(actual - 1); };
+  document.getElementById('sig').onclick = function () { ir(actual + 1); };
+  document.getElementById('btn-notas').onclick = function () { notas.hidden = !notas.hidden; };
+  document.getElementById('btn-pantalla').onclick = pantalla;
+  escena.addEventListener('click', function (e) {
+    ir(actual + (e.clientX < window.innerWidth / 3 ? -1 : 1));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ' || e.key === 'Enter') { ir(actual + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') { ir(actual - 1); e.preventDefault(); }
+    else if (e.key === 'Home') ir(0);
+    else if (e.key === 'End') ir(laminas.length - 1);
+    else if (e.key === 'n' || e.key === 'N') notas.hidden = !notas.hidden;
+    else if (e.key === 'f' || e.key === 'F') pantalla();
+  });
+  window.addEventListener('resize', ajustar);
+  window.addEventListener('hashchange', desdeHash);
+  ajustar();
+  desdeHash();
+})();
+</script>
+</body>
+</html>
