@@ -4,6 +4,7 @@ Muestras un número con los dedos frente a la cámara y la computadora lo dice e
 
 - Clase paso a paso: https://ollerenac-uni.github.io/conteo-dedos/
 - Diapositivas: https://ollerenac-uni.github.io/conteo-dedos/slides/
+- Guía de laboratorios: https://ollerenac-uni.github.io/conteo-dedos/guia.html ([PDF](https://ollerenac-uni.github.io/conteo-dedos/guia-laboratorios.pdf))
 
 ## Atajo en Windows
 

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de laboratorios · Conteo de dedos con la cámara</title>
+<style>
+  :root { --fondo:#fbfaf7; --texto:#1f2328; --suave:#5b6470; --linea:#cfcbc0; --acento:#0b6e4f; --acento-claro:#e3f3ec; --codigo:#f1efe9; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:800px; margin:0 auto; padding:0 20px 80px; }
+  .logos { display:block; width:330px; max-width:70%; margin:28px 0 8px auto; }
+  h1 { font-size:2rem; line-height:1.2; margin:12px 0 8px; }
+  h2 { font-size:1.4rem; margin:48px 0 4px; padding-top:18px; border-top:2px solid var(--linea); }
+  h3 { font-size:1.05rem; margin:22px 0 6px; color:var(--acento); }
+  p.entrada { font-size:1.1rem; color:var(--suave); margin:0 0 16px; }
+  p.meta { color:var(--suave); margin:0 0 12px; font-size:0.95rem; }
+  a { color:var(--acento); }
+  .botones { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
+  a.boton { display:inline-block; background:var(--acento); color:#fff; text-decoration:none; font-weight:600; padding:10px 18px; border-radius:10px; }
+  a.boton.claro { background:var(--acento-claro); color:var(--acento); }
+  code { background:var(--codigo); padding:2px 6px; border-radius:4px; font-size:0.9em; }
+  kbd { border:1px solid #bbb; border-bottom-width:2px; border-radius:4px; padding:0 6px; font:0.85em ui-monospace, Consolas, monospace; background:#fff; }
+  ol, ul { padding-left:1.5em; } li { margin:4px 0; }
+  table { border-collapse:collapse; width:100%; margin:12px 0; font-size:0.95rem; }
+  th, td { text-align:left; padding:7px 10px; border:1px solid var(--linea); vertical-align:top; }
+  th { background:var(--codigo); font-weight:600; }
+  table.registro td { height:2.2em; }
+  .indice a { display:block; padding:3px 0; }
+  footer { margin-top:56px; color:var(--suave); font-size:0.9rem; border-top:1px solid var(--linea); padding-top:14px; }
+  @page { size:A4; margin:16mm 15mm; }
+  @media print {
+    body { background:#fff; font-size:11.5pt; }
+    main { max-width:none; padding:0; }
+    .botones { display:none; }
+    section.lab { break-before:page; }
+    h2 { margin-top:0; border-top:none; padding-top:0; }
+    h3, tr { break-inside:avoid; } h3 { break-after:avoid; }
+    a { color:inherit; text-decoration:none; }
+  }
+</style>
+</head>
+<body>
+<main>
+<img class="logos" src="slides/plantilla-logos.png" alt="Logos de la Universidad Nacional de Ingeniería, CAFED y Gobierno Regional del Callao">
+<header>
+  <h1>Guía de laboratorios · Conteo de dedos con la cámara</h1>
+  <p class="entrada">La guía lleva paso a paso por 4 laboratorios con la aplicación que cuenta los dedos y dice el número en voz alta.</p>
+  <div class="botones">
+    <a class="boton" href="guia-laboratorios.pdf">Descargar en PDF</a>
+    <a class="boton claro" href="./">Volver a la clase</a>
+    <a class="boton claro" href="slides/">Diapositivas</a>
+  </div>
+</header>
+
+<section>
+  <h2>Cómo usar esta guía</h2>
+  <ul>
+    <li>Cada laboratorio tiene cinco partes: <strong>Objetivo</strong>, <strong>Qué se usa</strong>, <strong>Pasos</strong>, <strong>Prueba</strong> y <strong>Si algo falla</strong>.</li>
+    <li>Los pasos se hacen en orden. Cada paso es una acción.</li>
+    <li>Los nombres de botones, teclas y textos de la pantalla aparecen en negrita o en recuadro, tal como se ven.</li>
+    <li>La explicación de cómo funciona la aplicación está en <a href="https://ollerenac-uni.github.io/conteo-dedos/">la clase</a> y en las <a href="https://ollerenac-uni.github.io/conteo-dedos/slides/">diapositivas</a>.</li>
+    <li>Las tablas de cada <strong>Prueba</strong> son para llenar a mano. Conviene imprimir la guía o descargarla en PDF.</li>
+  </ul>
+
+  <h3>Antes de empezar</h3>
+  <ol>
+    <li>Preparar la computadora, una sola vez, con el <a href="https://ollerenac-uni.github.io/vision-por-computadora/">preparador</a>.</li>
+    <li>Descargar el <a href="https://github.com/ollerenac-uni/conteo-dedos/archive/refs/heads/main.zip">ZIP del experimento</a> y extraerlo en el Escritorio.</li>
+    <li>Revisar que la cámara y el sonido de la computadora funcionen.</li>
+  </ol>
+
+  <h3>Los laboratorios</h3>
+  <div class="indice"><a href="#lab1">Laboratorio 1 · Primer conteo</a><a href="#lab2">Laboratorio 2 · Los límites de la regla</a><a href="#lab3">Laboratorio 3 · La espera antes de hablar</a><a href="#lab4">Laboratorio 4 · Cambiar el programa</a></div>
+</section>
+
+<section class="lab" id="lab1">
+  <h2>Laboratorio 1 · Primer conteo</h2>
+  <p class="meta">Tiempo aproximado: 15 minutos</p>
+  <p><strong>Objetivo:</strong> correr la aplicación y comprobar que cuenta bien del cero al diez.</p>
+  <h3>Qué se usa</h3>
+  <ul><li>Computadora con Windows ya preparada con el <a href="https://ollerenac-uni.github.io/vision-por-computadora/">preparador</a> (paso 0).</li><li>Carpeta del experimento, extraída del ZIP.</li><li>Parlantes o audífonos.</li></ul>
+  <h3>Pasos</h3>
+  <ol><li>Abrir la carpeta del experimento.</li><li>Doble clic en <code>correr.bat</code>. Se abre la ventana con el video.</li><li>Mostrar el puño frente a la cámara, con la mano completa en la imagen. Esperar la voz.</li><li>Mostrar, uno por uno, los números del 1 al 5 con una mano. Mantener cada uno quieto hasta escuchar la voz.</li><li>Mostrar los números del 6 al 10 con las dos manos separadas.</li><li>Anotar en la tabla lo que dijo la computadora en cada caso.</li><li>Clic en la ventana del video y tecla <kbd>q</kbd> para salir.</li></ol>
+  <h3>Prueba</h3>
+  <p>Llenar la tabla. El laboratorio está logrado con 9 aciertos o más de 11.</p><table class="registro"><tr><th>Dedos mostrados</th><th>Número que dijo</th><th>¿Acertó?</th></tr><tr><td>0</td><td></td><td></td></tr><tr><td>1</td><td></td><td></td></tr><tr><td>2</td><td></td><td></td></tr><tr><td>3</td><td></td><td></td></tr><tr><td>4</td><td></td><td></td></tr><tr><td>5</td><td></td><td></td></tr><tr><td>6</td><td></td><td></td></tr><tr><td>7</td><td></td><td></td></tr><tr><td>8</td><td></td><td></td></tr><tr><td>9</td><td></td><td></td></tr><tr><td>10</td><td></td><td></td></tr></table><p>Aciertos: ____ de 11.</p>
+  <h3>Si algo falla</h3>
+  <table><tr><th>Lo que pasa</th><th>Qué hacer</th></tr><tr><td>Dice «No se pudo abrir la cámara»</td><td>Cerrar Zoom, Meet o Teams. Con dos cámaras, abrir la terminal y escribir <code>correr --camera 1</code>.</td></tr><tr><td>Se ve el número pero no se escucha</td><td>Revisar el volumen y el parlante seleccionado en Windows.</td></tr><tr><td>No dice nada con dos manos</td><td>Separar las manos: si se tapan, el total cambia todo el tiempo y nunca se queda quieto.</td></tr><tr><td>Dice cuatro cuando se muestran cinco</td><td>Separar bien el pulgar del resto de la mano. Se estudia en el laboratorio 2.</td></tr></table>
+</section>
+<section class="lab" id="lab2">
+  <h2>Laboratorio 2 · Los límites de la regla</h2>
+  <p class="meta">Tiempo aproximado: 20 minutos</p>
+  <p><strong>Objetivo:</strong> descubrir en qué situaciones la aplicación se equivoca y explicar por qué.</p>
+  <h3>Qué se usa</h3>
+  <ul><li>Computadora con Windows ya preparada con el <a href="https://ollerenac-uni.github.io/vision-por-computadora/">preparador</a> (paso 0).</li><li>La aplicación abierta con <code>correr.bat</code>.</li><li>Un compañero que ayude a anotar.</li></ul>
+  <h3>Pasos</h3>
+  <ol><li>Abrir la aplicación con <code>correr.bat</code>.</li><li>Mostrar cinco dedos de frente, a un brazo de distancia. Es la situación de referencia.</li><li>Repetir los cinco dedos cambiando una sola cosa cada vez:<ol type="a"><li>con el pulgar pegado a la mano;</li><li>con la mano de costado (de canto) hacia la cámara;</li><li>mostrando el dorso de la mano;</li><li>desde dos metros de distancia;</li><li>tapando la luz, con la mano en sombra;</li><li>con la mano inclinada hacia la cámara, apuntando los dedos al lente.</li></ol></li><li>Anotar en la tabla el número que dijo la computadora en cada situación.</li><li>Mirar en la ventana cómo se dibujan los puntos cuando se equivoca: ¿los puntos están bien ubicados o no?</li></ol>
+  <h3>Prueba</h3>
+  <p>Llenar la tabla. El laboratorio está logrado si se encuentran al menos dos situaciones en las que falla.</p><table class="registro"><tr><th>Situación</th><th>Número que dijo</th><th>¿Los puntos se ven bien ubicados?</th></tr><tr><td>De frente (referencia)</td><td></td><td></td></tr><tr><td>Pulgar pegado</td><td></td><td></td></tr><tr><td>Mano de costado</td><td></td><td></td></tr><tr><td>Dorso de la mano</td><td></td><td></td></tr><tr><td>A dos metros</td><td></td><td></td></tr><tr><td>En sombra</td><td></td><td></td></tr><tr><td>Dedos apuntando al lente</td><td></td><td></td></tr></table><p><strong>Para conversar:</strong> cuando falla, ¿se equivoca el modelo (ubica mal los puntos) o se equivoca nuestra regla (los puntos están bien pero cuenta mal)?</p>
+  <h3>Si algo falla</h3>
+  <table><tr><th>Lo que pasa</th><th>Qué hacer</th></tr><tr><td>No falla en ninguna situación</td><td>Es un buen resultado. Probar con otra persona o con menos luz.</td></tr><tr><td>Falla incluso de frente</td><td>Mejorar la luz, acercar la mano y revisar que se vea completa en la imagen.</td></tr></table>
+</section>
+<section class="lab" id="lab3">
+  <h2>Laboratorio 3 · La espera antes de hablar</h2>
+  <p class="meta">Tiempo aproximado: 15 minutos</p>
+  <p><strong>Objetivo:</strong> ver qué cambia cuando la aplicación espera más o menos tiempo antes de decir el número.</p>
+  <h3>Qué se usa</h3>
+  <ul><li>Computadora con Windows ya preparada con el <a href="https://ollerenac-uni.github.io/vision-por-computadora/">preparador</a> (paso 0).</li><li>Una terminal abierta en la carpeta del experimento.</li></ul>
+  <h3>Pasos</h3>
+  <ol><li>Abrir una terminal en la carpeta: clic en la barra de dirección de la ventana, escribir <code>cmd</code> y presionar Enter.</li><li>Escribir <code>correr --hold 0.2</code> y presionar Enter. La aplicación espera solo 0,2 segundos.</li><li>Pasar de cinco dedos a dos dedos, bajando los dedos uno por uno, despacio. Anotar todo lo que dijo.</li><li>Salir con <kbd>q</kbd>.</li><li>Escribir <code>correr --hold 2</code> y repetir el mismo movimiento. Anotar.</li><li>Salir con <kbd>q</kbd>.</li><li>Escribir <code>correr</code> (sin nada más: usa 0,5 segundos) y repetir. Anotar.</li></ol>
+  <h3>Prueba</h3>
+  <p>Llenar la tabla.</p><table class="registro"><tr><th>Espera</th><th>Lo que dijo al pasar de 5 a 2</th><th>¿Cómo se sintió?</th></tr><tr><td>0,2 segundos</td><td></td><td></td></tr><tr><td>0,5 segundos</td><td></td><td></td></tr><tr><td>2 segundos</td><td></td><td></td></tr></table><p><strong>Para conversar:</strong> ¿qué espera conviene para un juego rápido? ¿Y para una persona mayor que mueve la mano despacio?</p>
+  <h3>Si algo falla</h3>
+  <table><tr><th>Lo que pasa</th><th>Qué hacer</th></tr><tr><td>La terminal dice que no reconoce <code>correr</code></td><td>La terminal no está en la carpeta del experimento. Cerrarla y abrirla desde la barra de dirección de la carpeta correcta.</td></tr><tr><td>No se nota diferencia</td><td>Mover los dedos más despacio, haciendo una pausa corta en cada número.</td></tr></table>
+</section>
+<section class="lab" id="lab4">
+  <h2>Laboratorio 4 · Cambiar el programa</h2>
+  <p class="meta">Tiempo aproximado: 20 minutos</p>
+  <p><strong>Objetivo:</strong> modificar el programa para que diga los números en otro idioma.</p>
+  <h3>Qué se usa</h3>
+  <ul><li>Computadora con Windows ya preparada con el <a href="https://ollerenac-uni.github.io/vision-por-computadora/">preparador</a> (paso 0).</li><li>Bloc de notas de Windows.</li><li>El archivo <code>hand_number.py</code> de la carpeta del experimento.</li></ul>
+  <h3>Pasos</h3>
+  <ol><li>Clic derecho sobre <code>hand_number.py</code> → <strong>Abrir con</strong> → <strong>Bloc de notas</strong>.</li><li>Buscar la línea que empieza con <code>WORDS = [</code>. Está cerca del inicio.</li><li>Reemplazar las once palabras, sin borrar comillas ni comas. Por ejemplo, en quechua:<ol type="a"><li><code>"chusaq", "huk", "iskay", "kimsa", "tawa", "pichqa",</code></li><li><code>"suqta", "qanchis", "pusaq", "isqun", "chunka"</code></li></ol></li><li>Guardar con <kbd>Ctrl</kbd> + <kbd>G</kbd> y cerrar el Bloc de notas.</li><li>Doble clic en <code>correr.bat</code> y mostrar varios números.</li><li>Opcional: en la línea <code>LANGUAGE = "es"</code>, cambiar <code>es</code> por <code>en</code> y poner las palabras en inglés. La voz cambia de acento.</li></ol>
+  <h3>Prueba</h3>
+  <p>El laboratorio está logrado si la aplicación dice las palabras nuevas. La voz en español lee el quechua con su propio acento: es normal.</p><table class="registro"><tr><th>Dedos mostrados</th><th>Palabra que escribí</th><th>Palabra que dijo</th></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></table>
+  <h3>Si algo falla</h3>
+  <table><tr><th>Lo que pasa</th><th>Qué hacer</th></tr><tr><td>Al abrir, la ventana negra aparece y se cierra, o muestra un error</td><td>Se borró una comilla, una coma o un corchete al editar. Volver a extraer el ZIP para recuperar el archivo original y repetir el cambio con cuidado.</td></tr><tr><td>Sigue diciendo los números en español</td><td>No se guardó el archivo, o se editó una copia en otra carpeta. Revisar que sea el <code>hand_number.py</code> que está junto a <code>correr.bat</code>.</td></tr></table>
+</section>
+
+<section class="lab">
+  <h2>Preguntas de cierre</h2>
+  <p>Para conversar con todo el salón al terminar los laboratorios.</p>
+  <ol><li>¿Qué parte de la aplicación es «inteligente» y qué parte son reglas escritas a mano?</li><li>¿En qué situación falló más? ¿Cómo se podría mejorar la regla?</li><li>¿Qué otra aplicación se podría hacer contando dedos?</li></ol>
+</section>
+
+<footer>
+  <p>Guía de laboratorios de <a href="https://ollerenac-uni.github.io/conteo-dedos/">Conteo de dedos con la cámara</a>. Parte de los experimentos de <a href="https://ollerenac-uni.github.io/vision-por-computadora/">visión por computadora con la cámara</a>.</p>
+</footer>
+</main>
+</body>
+</html>
