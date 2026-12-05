@@ -145,7 +145,9 @@ class Speaker:
 
     def _command(self, word):
         if sys.platform == "win32":
-            script = _POWERSHELL_SPEAK.format(lang=self.language, word=word)
+            # Un apóstrofo dentro del texto cortaría el comando: se duplica.
+            safe = word.replace("'", "''")
+            script = _POWERSHELL_SPEAK.format(lang=self.language, word=safe)
             return [self.program, "-NoProfile", "-Command", script]
         if sys.platform == "darwin":
             return [self.program, word]
@@ -172,6 +174,9 @@ def open_camera(index):
     else:
         backend = cv2.CAP_ANY
     cap = cv2.VideoCapture(index, backend)
+    if not cap.isOpened() and backend != cv2.CAP_ANY:
+        # Algunas cámaras no abren con ese método: se prueba el automático.
+        cap = cv2.VideoCapture(index, cv2.CAP_ANY)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
     return cap
@@ -223,6 +228,7 @@ def main():
     stable = StableValue(args.hold)
     start = time.monotonic()
     frames = 0
+    stamp = -1
 
     with vision.HandLandmarker.create_from_options(options) as landmarker:
         while True:
@@ -236,7 +242,11 @@ def main():
             frame = cv2.flip(frame, 1)  # como un espejo, se siente más natural
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-            result = landmarker.detect_for_video(image, int((now - start) * 1000))
+            # MediaPipe exige que cada imagen tenga un tiempo mayor que la
+            # anterior. En Windows el reloj avanza a saltos y dos imágenes
+            # seguidas pueden marcar lo mismo, así que se suma al menos 1.
+            stamp = max(stamp + 1, int((now - start) * 1000))
+            result = landmarker.detect_for_video(image, stamp)
 
             count = None
             if result.hand_landmarks:

@@ -13,6 +13,9 @@ set "SCRIPT=hand_number.py"
 set "PYCMD="
 set "PY312=%LocalAppData%\Programs\Python\Python312\python.exe"
 
+if not exist "%SCRIPT%" goto sin_extraer
+if not exist "models\" goto sin_extraer
+
 if exist ".venv\Scripts\python.exe" set "PYCMD=.venv\Scripts\python.exe"
 if not defined PYCMD for %%V in (3.12 3.13 3.11 3.10) do call :probar_py %%V
 if not defined PYCMD call :probar_python
@@ -40,6 +43,17 @@ if not exist "%PY312%" exit /b 0
 "%PY312%" -c "import mediapipe" >nul 2>&1
 if not errorlevel 1 set PYCMD="%PY312%"
 exit /b 0
+
+:sin_extraer
+echo.
+echo No encuentro los archivos del experimento junto a este correr.bat.
+echo Seguramente se abrio desde dentro del ZIP, sin extraerlo.
+echo.
+echo Cierra esta ventana, haz clic derecho sobre el ZIP, elige
+echo "Extraer todo..." y abre el correr.bat de la carpeta extraida.
+echo.
+pause
+exit /b 1
 
 :sin_python
 echo.
