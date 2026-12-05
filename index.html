@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conteo de dedos con la cámara</title>
+<meta name="description" content="Clase para principiantes: una aplicación que cuenta los dedos de la mano con la cámara y dice el número en voz alta.">
+<style>
+  :root {
+    --fondo: #fbfaf7; --texto: #1f2328; --suave: #5b6470; --linea: #dedbd3;
+    --acento: #0b6e4f; --acento-claro: #e3f3ec; --codigo: #f1efe9; --aviso: #fff4d6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fondo); color: var(--texto);
+    font: 18px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 0 20px 80px; }
+  header { padding: 56px 0 8px; }
+  h1 { font-size: 2.2rem; line-height: 1.2; margin: 0 0 12px; }
+  h2 { font-size: 1.5rem; margin: 56px 0 12px; padding-top: 20px; border-top: 2px solid var(--linea); }
+  h3 { font-size: 1.1rem; margin: 28px 0 6px; }
+  p.entrada { font-size: 1.15rem; color: var(--suave); margin: 0 0 20px; }
+  a { color: var(--acento); }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; }
+  nav a {
+    text-decoration: none; background: var(--acento-claro); padding: 6px 14px;
+    border-radius: 999px; font-size: 0.95rem;
+  }
+  code { background: var(--codigo); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  pre {
+    background: #1f2328; color: #f3f1ea; padding: 14px 16px; border-radius: 8px;
+    overflow-x: auto; font-size: 0.92rem; line-height: 1.5; margin: 10px 0 16px;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  .pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0; padding: 0; list-style: none; }
+  .pasos li { background: #fff; border: 1px solid var(--linea); border-radius: 10px; padding: 14px 12px; font-size: 0.95rem; line-height: 1.4; }
+  .pasos b { display: block; color: var(--acento); margin-bottom: 4px; }
+  ol.guia { padding-left: 0; list-style: none; counter-reset: paso; }
+  ol.guia > li { counter-increment: paso; position: relative; padding: 0 0 8px 52px; margin-bottom: 18px; }
+  ol.guia > li::before {
+    content: counter(paso); position: absolute; left: 0; top: 0; width: 36px; height: 36px;
+    border-radius: 50%; background: var(--acento); color: #fff; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  ol.guia > li > strong:first-child { display: block; font-size: 1.08rem; }
+  .aviso { background: var(--aviso); border-left: 4px solid #d9a400; padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+  .figura { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin: 20px 0; }
+  .figura svg { flex: 0 0 260px; max-width: 100%; background: #fff; border: 1px solid var(--linea); border-radius: 10px; }
+  .figura div { flex: 1 1 280px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  th { color: var(--suave); font-weight: 600; }
+  .tarjetas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 16px 0; }
+  .tarjetas div { background: #fff; border: 1px solid var(--linea); border-radius: 10px; padding: 14px 16px; font-size: 0.97rem; line-height: 1.5; }
+  .tarjetas b { display: block; margin-bottom: 2px; }
+  footer { margin-top: 64px; color: var(--suave); font-size: 0.9rem; border-top: 1px solid var(--linea); padding-top: 16px; }
+  @media (max-width: 640px) {
+    body { font-size: 17px; }
+    .pasos { grid-template-columns: repeat(2, 1fr); }
+    .tarjetas { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Conteo de dedos con la cámara</h1>
+  <p class="entrada">Muestras un número con los dedos frente a la cámara y la computadora lo dice en voz alta. En esta clase vas a entender cómo funciona, instalarlo en Windows y hacerlo correr.</p>
+  <nav>
+    <a href="#como-funciona">Cómo funciona</a>
+    <a href="#instalar">Instalar en Windows</a>
+    <a href="#correr">Cómo correrlo</a>
+    <a href="#aplicaciones">Qué más se puede hacer</a>
+  </nav>
+</header>
+
+<section id="que-hace">
+  <h2>Qué hace la aplicación</h2>
+  <p>La aplicación mira por la cámara, encuentra tus manos y cuenta cuántos dedos tienes levantados. Si usas las dos manos, suma los dedos de ambas. Después dice el total en español, de <em>cero</em> a <em>diez</em>.</p>
+  <p>Es importante saber qué <strong>no</strong> hace: no reconoce gestos con significado. Un pulgar arriba para ella es simplemente “uno”, y la señal de victoria es “dos”. Solo sabe cuántos dedos hay, no cuáles son.</p>
+  <p>No necesitas saber programar para seguir esta clase. Solo vas a copiar unos pocos comandos.</p>
+</section>
+
+<section id="como-funciona">
+  <h2>Cómo funciona</h2>
+  <p>La aplicación repite cuatro pasos muchas veces por segundo:</p>
+  <ol class="pasos">
+    <li><b>1. Ver</b>Toma una imagen de la cámara.</li>
+    <li><b>2. Ubicar</b>Encuentra la mano y marca 21 puntos sobre ella.</li>
+    <li><b>3. Contar</b>Revisa dedo por dedo si está levantado.</li>
+    <li><b>4. Hablar</b>Cuando el número se queda quieto, lo dice.</li>
+  </ol>
+
+  <h3>Paso 1: ver</h3>
+  <p>Un video es una serie de fotos seguidas. La aplicación le pide a la cámara una foto tras otra usando una herramienta llamada <strong>OpenCV</strong>, que sirve para trabajar con imágenes.</p>
+
+  <h3>Paso 2: ubicar la mano</h3>
+  <p>Esta es la parte “inteligente”. Usamos <strong>MediaPipe</strong>, una herramienta gratuita de Google que ya fue entrenada con miles de fotos de manos. Nosotros no le enseñamos nada: solo le damos la imagen y ella nos devuelve la posición de 21 puntos de la mano, numerados del 0 al 20.</p>
+  <div class="figura">
+    <svg id="mano" viewBox="0 0 300 340" role="img" aria-label="Dibujo de una mano con sus 21 puntos numerados"></svg>
+    <div>
+      <p>El punto <strong>0</strong> es la muñeca. Cada dedo tiene cuatro puntos: uno en la base, dos en los nudillos y uno en la punta.</p>
+      <p>Las puntas son los puntos <strong>4</strong> (pulgar), <strong>8</strong> (índice), <strong>12</strong> (medio), <strong>16</strong> (anular) y <strong>20</strong> (meñique).</p>
+    </div>
+  </div>
+
+  <h3>Paso 3: contar los dedos</h3>
+  <p>Con los puntos ya ubicados, contar es cuestión de medir distancias. La regla es sencilla:</p>
+  <p><strong>Un dedo está levantado si su punta está más lejos de la muñeca que su nudillo del medio.</strong></p>
+  <p>Pruébalo con tu mano: con el dedo estirado, la punta es lo más lejano a la muñeca. Al doblarlo, la punta vuelve hacia la palma y queda más cerca que el nudillo.</p>
+  <p>El pulgar es distinto, porque no se dobla hacia la muñeca sino de costado. Para él la aplicación revisa dos cosas: que esté casi recto y que su punta se aleje de la base del meñique.</p>
+  <p>En el programa, esa regla se ve así:</p>
+<pre><code>for tip, pip in FINGERS:          # para cada dedo: punta y nudillo
+    if distancia(punta, muñeca) &gt; distancia(nudillo, muñeca):
+        count += 1                # ¡dedo levantado!</code></pre>
+
+  <h3>Paso 4: hablar</h3>
+  <p>Mientras mueves la mano, el conteo cambia muy rápido. Si la aplicación hablara en cada imagen, repetiría “cinco, cinco, cinco…” sin parar. Por eso espera a que el número se mantenga igual durante <strong>medio segundo</strong> y lo dice una sola vez. Vuelve a hablar cuando el número cambia, o cuando quitas la mano y la vuelves a mostrar.</p>
+  <p>Para la voz usa la que ya trae tu computadora, así que no hay que instalar nada extra.</p>
+</section>
+
+<section id="instalar">
+  <h2>Instalar en Windows</h2>
+  <p>Necesitas una computadora con Windows 10 u 11, cámara web, parlantes o audífonos, e internet para las descargas. La instalación se hace una sola vez.</p>
+
+  <ol class="guia">
+    <li><strong>Instala Python</strong>
+      Python es el lenguaje en el que está escrita la aplicación. Entra a <a href="https://www.python.org/downloads/windows/">python.org/downloads/windows</a> y descarga el instalador de Python 3.12 para Windows de 64 bits.
+      <div class="aviso">Al abrir el instalador, <strong>marca la casilla “Add python.exe to PATH”</strong> antes de presionar “Install Now”. Si no la marcas, los siguientes pasos no van a funcionar.</div>
+    </li>
+    <li><strong>Descarga la aplicación</strong>
+      Descarga el archivo <a href="https://github.com/ollerenac-uni/conteo-dedos/archive/refs/heads/main.zip">conteo-dedos (ZIP)</a>. Luego haz clic derecho sobre el archivo descargado, elige “Extraer todo…” y guarda la carpeta en un lugar fácil de encontrar, por ejemplo el Escritorio.
+    </li>
+    <li><strong>Abre una terminal dentro de la carpeta</strong>
+      Entra a la carpeta extraída hasta ver el archivo <code>hand_number.py</code>. Haz clic en la barra de dirección de la ventana (arriba, donde aparece la ruta), escribe <code>cmd</code> y presiona Enter. Se abre una ventana negra: esa es la terminal, y ahí vas a escribir los comandos.
+    </li>
+    <li><strong>Crea un espacio propio para la aplicación</strong>
+      Copia este comando, pégalo en la terminal y presiona Enter. Crea una carpeta llamada <code>.venv</code> donde se guardarán las herramientas, sin mezclarlas con el resto de tu computadora.
+<pre><code>python -m venv .venv</code></pre>
+    </li>
+    <li><strong>Instala las herramientas</strong>
+      Este comando descarga MediaPipe y OpenCV. Puede tardar varios minutos según tu internet; espera hasta que la terminal vuelva a dejarte escribir.
+<pre><code>.venv\Scripts\python -m pip install -r requirements.txt</code></pre>
+    </li>
+  </ol>
+  <p>Para comprobar que quedó bien, escribe <code>.venv\Scripts\python --version</code>. Debe responder algo como <code>Python 3.12</code>.</p>
+</section>
+
+<section id="correr">
+  <h2>Cómo correrlo</h2>
+  <p>Con la terminal abierta dentro de la carpeta (como en el paso 3 de la instalación), escribe:</p>
+<pre><code>.venv\Scripts\python hand_number.py</code></pre>
+  <p>Se abre una ventana con el video de tu cámara. Ahora:</p>
+  <ul>
+    <li>Muestra una mano con algunos dedos levantados. Verás tu mano dibujada con líneas verdes y puntos rojos, y el número en grande.</li>
+    <li>Mantén la mano quieta un momento y escucharás el número.</li>
+    <li>Prueba con las dos manos para llegar hasta diez.</li>
+    <li>Para salir, haz clic en la ventana del video y presiona la tecla <code>q</code>.</li>
+  </ul>
+  <p>La primera vez, Windows puede preguntarte si permites usar la cámara. Responde que sí.</p>
+
+  <h3>Consejos para que cuente bien</h3>
+  <ul>
+    <li>Busca un lugar con buena luz, con la luz de frente y no detrás de ti.</li>
+    <li>Muestra la mano completa, con la palma hacia la cámara, a unos 40 a 60 centímetros.</li>
+    <li>Si usas dos manos, mantenlas separadas para que no se tapen entre sí.</li>
+    <li>Separa bien el pulgar: es el dedo que más le cuesta reconocer.</li>
+  </ul>
+
+  <h3>Opciones</h3>
+  <p>Puedes agregar estas palabras al final del comando para cambiar su comportamiento:</p>
+  <table>
+    <tr><th>Opción</th><th>Qué hace</th></tr>
+    <tr><td><code>--camera 1</code></td><td>Usa otra cámara, si tienes más de una.</td></tr>
+    <tr><td><code>--hold 1</code></td><td>Espera un segundo completo antes de hablar (más lento pero más seguro).</td></tr>
+    <tr><td><code>--mute</code></td><td>No habla; solo muestra el número.</td></tr>
+  </table>
+  <p>Por ejemplo: <code>.venv\Scripts\python hand_number.py --hold 1</code></p>
+
+  <h3>Si algo no funciona</h3>
+  <table>
+    <tr><th>Lo que ves</th><th>Qué hacer</th></tr>
+    <tr><td>“python no se reconoce como un comando…”</td><td>Faltó marcar “Add python.exe to PATH”. Vuelve a abrir el instalador de Python, elige “Modify” y marca esa opción. Luego cierra la terminal y ábrela de nuevo.</td></tr>
+    <tr><td>“No se pudo abrir la cámara”</td><td>Cierra otros programas que usen la cámara (Zoom, Meet, Teams). Revisa en Configuración → Privacidad y seguridad → Cámara que las aplicaciones de escritorio tengan permiso. Si tienes dos cámaras, prueba con <code>--camera 1</code>.</td></tr>
+    <tr><td>Se ve el número pero no se escucha</td><td>Revisa el volumen y que el parlante correcto esté seleccionado.</td></tr>
+    <tr><td>Habla, pero con acento inglés</td><td>Tu Windows no tiene una voz en español. Agrégala en Configuración → Hora e idioma → Voz → Agregar voces.</td></tr>
+    <tr><td>Error que menciona “DLL load failed”</td><td>Instala “Microsoft Visual C++ Redistributable” desde la página de Microsoft y vuelve a intentarlo.</td></tr>
+    <tr><td>El video se ve lento</td><td>Es normal en computadoras antiguas. La aplicación sigue funcionando; solo mantén la mano quieta un poco más.</td></tr>
+  </table>
+</section>
+
+<section id="aplicaciones">
+  <h2>Qué más se puede hacer con esto</h2>
+  <p>Lo que acabas de usar es una base. Una vez que la computadora sabe dónde está cada punto de la mano, cambiar lo que hace con esa información es relativamente fácil. Estas son aplicaciones típicas que nacen de la misma idea:</p>
+  <div class="tarjetas">
+    <div><b>Control sin tocar</b>Subir el volumen, pasar diapositivas o pausar un video con un gesto. Útil cuando tienes las manos ocupadas o sucias, como en la cocina o en un taller.</div>
+    <div><b>Lengua de señas</b>Reconocer letras y números de la lengua de señas para ayudar a aprenderla o para traducirla a texto y voz.</div>
+    <div><b>Juegos</b>Piedra, papel o tijera contra la computadora, o juegos donde la mano reemplaza al mouse.</div>
+    <div><b>Educación infantil</b>Juegos para que niñas y niños aprendan a contar y sumar mostrando los dedos.</div>
+    <div><b>Casa y electrónica</b>Encender luces o mover un motor con la mano, conectando la aplicación a una placa como Arduino.</div>
+    <div><b>Rehabilitación</b>Medir cuánto se abre y se cierra la mano durante ejercicios de fisioterapia, y registrar el avance.</div>
+    <div><b>Pantallas públicas</b>Cajeros, kioscos o ascensores que se manejan con gestos, sin tocar botones que tocan muchas personas.</div>
+    <div><b>Robots</b>Hacer que una mano robótica copie los movimientos de la tuya, o dirigir un robot con señas.</div>
+  </div>
+
+  <h3>Retos para practicar</h3>
+  <p>Si quieres empezar a modificar la aplicación, abre <code>hand_number.py</code> con el Bloc de notas y prueba estos cambios, del más fácil al más difícil:</p>
+  <ol>
+    <li><strong>Cambia el idioma.</strong> Busca la lista <code>WORDS</code> y reemplaza las palabras por las de otro idioma, por ejemplo quechua o inglés.</li>
+    <li><strong>Cambia la espera.</strong> Corre la aplicación con <code>--hold 0.2</code> y con <code>--hold 2</code>. ¿Qué cambia? ¿Cuál se siente mejor?</li>
+    <li><strong>Haz que diga otra cosa.</strong> Cambia “cinco” por “¡hola!” para que salude cuando muestras la mano abierta.</li>
+    <li><strong>Piensa un gesto nuevo.</strong> Mirando el dibujo de los 21 puntos, ¿qué distancias medirías para reconocer un “OK” (pulgar e índice tocándose)?</li>
+  </ol>
+</section>
+
+<footer>
+  <p>El código está en <a href="https://github.com/ollerenac-uni/conteo-dedos">github.com/ollerenac-uni/conteo-dedos</a>. Usa <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker">MediaPipe Hand Landmarker</a> de Google y <a href="https://opencv.org/">OpenCV</a>.</p>
+</footer>
+
+</main>
+
+<script>
+// Dibuja la mano con sus 21 puntos, igual que los numera MediaPipe.
+(function () {
+  var P = [[150,310],[105,285],[70,250],[48,212],[32,178],[112,180],[102,125],[97,90],[93,58],
+           [148,170],[148,108],[148,68],[148,34],[182,178],[192,122],[197,88],[201,58],
+           [212,198],[230,155],[240,128],[248,104]];
+  var C = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+           [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+  var tips = [4,8,12,16,20];
+  var svg = document.getElementById('mano'), ns = 'http://www.w3.org/2000/svg';
+  function el(name, attrs, text) {
+    var e = document.createElementNS(ns, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    svg.appendChild(e);
+  }
+  C.forEach(function (c) {
+    el('line', {x1:P[c[0]][0], y1:P[c[0]][1], x2:P[c[1]][0], y2:P[c[1]][1], stroke:'#2e9e6b', 'stroke-width':3, 'stroke-linecap':'round'});
+  });
+  P.forEach(function (p, i) {
+    var tip = tips.indexOf(i) >= 0;
+    el('circle', {cx:p[0], cy:p[1], r: tip ? 7 : 5, fill: tip ? '#d1342f' : '#1f2328'});
+    el('text', {x:p[0] + 10, y:p[1] + 5, 'font-size':13, 'font-family':'system-ui, sans-serif', fill:'#5b6470'}, i);
+  });
+})();
+</script>
+</body>
+</html>
