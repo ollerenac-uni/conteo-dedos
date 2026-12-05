@@ -191,7 +191,7 @@ def _gives_image(cap):
     return False
 
 
-def open_camera(index):
+def open_camera(index, method="auto"):
     """Abre la cámara probando los métodos de cada sistema.
 
     En Windows hay dos métodos (DirectShow y Media Foundation). Con
@@ -200,7 +200,8 @@ def open_camera(index):
     Solo un programa puede usar la cámara a la vez.
     """
     if sys.platform == "win32":
-        backends = [cv2.CAP_DSHOW, cv2.CAP_MSMF]
+        backends = {"dshow": [cv2.CAP_DSHOW], "msmf": [cv2.CAP_MSMF]}.get(
+            method, [cv2.CAP_DSHOW, cv2.CAP_MSMF])
     elif sys.platform.startswith("linux"):
         backends = [cv2.CAP_V4L2, cv2.CAP_ANY]
     else:
@@ -250,6 +251,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--camera", type=int, default=0,
                     help="número de cámara (0 es la principal)")
+    ap.add_argument("--metodo", choices=["auto", "dshow", "msmf"], default="auto",
+                    help="método de captura en Windows; probar_camara.bat dice cuál conviene")
     ap.add_argument("--hold", type=float, default=0.5,
                     help="segundos que el número debe mantenerse antes de decirlo")
     ap.add_argument("--no-window", action="store_true",
@@ -263,7 +266,7 @@ def main():
     if not MODEL_PATH.exists():
         raise SystemExit(f"Falta el archivo del modelo: {MODEL_PATH}")
 
-    cap = open_camera(args.camera)
+    cap = open_camera(args.camera, args.metodo)
     if not cap.isOpened():
         raise SystemExit(
             f"No se pudo abrir la cámara {args.camera}. Solo un programa puede usarla a la vez: "
