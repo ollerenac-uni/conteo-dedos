@@ -213,7 +213,9 @@ def main():
         raise SystemExit(f"No se pudo abrir la cámara {args.camera}.")
 
     options = vision.HandLandmarkerOptions(
-        base_options=BaseOptions(model_asset_path=str(MODEL_PATH)),
+        # El modelo se lee aquí y se entrega ya cargado. Si se diera solo la
+        # ruta, en Windows falla cuando la carpeta tiene tildes o ñ.
+        base_options=BaseOptions(model_asset_buffer=MODEL_PATH.read_bytes()),
         running_mode=vision.RunningMode.VIDEO,
         num_hands=MAX_HANDS,
     )

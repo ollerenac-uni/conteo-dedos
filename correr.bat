@@ -3,26 +3,42 @@ rem Corre el experimento con doble clic.
 rem Usa el entorno .venv de esta carpeta si existe; si no, el Python
 rem que dejo listo el preparador:
 rem   https://ollerenac-uni.github.io/vision-por-computadora/
+rem
+rem Nota: se guarda el COMANDO que arranca Python, nunca una ruta leida
+rem de la salida de otro programa. Asi funciona aunque el nombre de
+rem usuario o la carpeta tengan tildes y sin importar el idioma de Windows.
 setlocal EnableExtensions
 cd /d "%~dp0"
 set "SCRIPT=hand_number.py"
 set "PYCMD="
+set "PY312=%LocalAppData%\Programs\Python\Python312\python.exe"
 
 if exist ".venv\Scripts\python.exe" set "PYCMD=.venv\Scripts\python.exe"
-if not defined PYCMD for %%V in (3.12 3.13 3.11 3.10) do call :probar "py -%%V"
-if not defined PYCMD call :probar "python"
+if not defined PYCMD for %%V in (3.12 3.13 3.11 3.10) do call :probar_py %%V
+if not defined PYCMD call :probar_python
+if not defined PYCMD call :probar_carpeta
 if not defined PYCMD goto sin_python
 
 echo Abriendo la camara... Para salir, presiona q sobre la ventana del video.
 %PYCMD% %SCRIPT% %*
-if errorlevel 1 pause
-exit /b
+if errorlevel 1 goto fallo
+exit /b 0
 
-:probar
+:probar_py
 if defined PYCMD exit /b 0
-%~1 -c "import mediapipe" >nul 2>&1
-if errorlevel 1 exit /b 0
-set "PYCMD=%~1"
+py -%1 -c "import mediapipe" >nul 2>&1
+if not errorlevel 1 set "PYCMD=py -%1"
+exit /b 0
+
+:probar_python
+python -c "import mediapipe" >nul 2>&1
+if not errorlevel 1 set "PYCMD=python"
+exit /b 0
+
+:probar_carpeta
+if not exist "%PY312%" exit /b 0
+"%PY312%" -c "import mediapipe" >nul 2>&1
+if not errorlevel 1 set PYCMD="%PY312%"
 exit /b 0
 
 :sin_python
@@ -30,6 +46,15 @@ echo.
 echo No encontre Python con MediaPipe en esta computadora.
 echo Primero corre el preparador, una sola vez:
 echo   https://ollerenac-uni.github.io/vision-por-computadora/
+echo.
+pause
+exit /b 1
+
+:fallo
+echo.
+echo El programa termino con un error. El mensaje esta arriba.
+echo Se uso el comando: %PYCMD%
+echo Si necesitas ayuda, toma una foto de esta ventana completa.
 echo.
 pause
 exit /b 1
