@@ -165,18 +165,68 @@ class Speaker:
             )
 
 
+# Brillo medio (0 a 255) por debajo del cual la imagen se considera negra.
+DARK_LEVEL = 8
+
+DARK_HELP = """
+La imagen de la cámara sale negra. Revisa, en este orden:
+  1. Que ningún otro programa esté usando la cámara. Cierra los otros
+     experimentos, Zoom, Meet, Teams y la app Cámara de Windows.
+  2. La tapa o el interruptor de privacidad de la cámara.
+  3. Si tu computadora tiene dos cámaras, prueba la otra agregando
+     --camera 1 al comando (por ejemplo: correr --camera 1).
+"""
+
+
+def _gives_image(cap):
+    """Lee unas pocas imágenes y dice si alguna no es negra.
+
+    Las primeras imágenes de una cámara suelen salir oscuras mientras
+    ajusta la luz, por eso se le da hasta un segundo.
+    """
+    for _ in range(25):
+        ok, frame = cap.read()
+        if ok and frame.mean() > DARK_LEVEL:
+            return True
+    return False
+
+
 def open_camera(index):
-    """Abre la cámara con el método que corresponde a cada sistema."""
+    """Abre la cámara probando los métodos de cada sistema.
+
+    En Windows hay dos métodos (DirectShow y Media Foundation). Con
+    algunas cámaras uno de los dos entrega una imagen negra, así que se
+    prueba el primero y, si sale negro o no abre, se pasa al segundo.
+    Solo un programa puede usar la cámara a la vez.
+    """
     if sys.platform == "win32":
-        backend = cv2.CAP_DSHOW
+        backends = [cv2.CAP_DSHOW, cv2.CAP_MSMF]
     elif sys.platform.startswith("linux"):
-        backend = cv2.CAP_V4L2
+        backends = [cv2.CAP_V4L2, cv2.CAP_ANY]
     else:
-        backend = cv2.CAP_ANY
-    cap = cv2.VideoCapture(index, backend)
-    if not cap.isOpened() and backend != cv2.CAP_ANY:
-        # Algunas cámaras no abren con ese método: se prueba el automático.
-        cap = cv2.VideoCapture(index, cv2.CAP_ANY)
+        backends = [cv2.CAP_ANY]
+
+    opened_dark = None
+    for backend in backends:
+        cap = cv2.VideoCapture(index, backend)
+        if not cap.isOpened():
+            cap.release()
+            continue
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+        cap.set(cv2.CAP_PROP_AUTOFOCUS, 1)  # por si otra app dejó el foco fijo
+        if _gives_image(cap):
+            return cap
+        # Abrió pero se ve negro: se suelta para poder probar el otro método.
+        cap.release()
+        if opened_dark is None:
+            opened_dark = backend
+
+    if opened_dark is None:
+        return cv2.VideoCapture()  # ningún método abrió la cámara
+    # Todos se ven negros. Puede ser un cuarto oscuro: se sigue, con aviso.
+    print(DARK_HELP, flush=True)
+    cap = cv2.VideoCapture(index, opened_dark)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
     return cap
@@ -215,7 +265,10 @@ def main():
 
     cap = open_camera(args.camera)
     if not cap.isOpened():
-        raise SystemExit(f"No se pudo abrir la cámara {args.camera}.")
+        raise SystemExit(
+            f"No se pudo abrir la cámara {args.camera}. Solo un programa puede usarla a la vez: "
+            "cierra los otros experimentos, Zoom, Meet o Teams y vuelve a intentar."
+        )
 
     options = vision.HandLandmarkerOptions(
         # El modelo se lee aquí y se entrega ya cargado. Si se diera solo la
@@ -263,6 +316,10 @@ def main():
                 speaker.say(WORDS[spoken])
 
             if not args.no_window:
+                if frame.mean() <= DARK_LEVEL:
+                    # Sin tildes: OpenCV no las dibuja.
+                    cv2.putText(frame, "Imagen negra: otra app usa la camara?", (12, frame.shape[0] // 2),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
                 cv2.imshow("Conteo de dedos (q para salir)", frame)
                 if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
                     break

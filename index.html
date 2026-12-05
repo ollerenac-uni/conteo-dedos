@@ -190,6 +190,8 @@
   <table>
     <tr><th>Lo que ves</th><th>Qué hacer</th></tr>
     <tr><td>“python no se reconoce como un comando…”</td><td>Faltó marcar “Add python.exe to PATH”. Vuelve a abrir el instalador de Python, elige “Modify” y marca esa opción. Luego cierra la terminal y ábrela de nuevo. Otra salida: escribe <code>py</code> en vez de <code>python</code> en los comandos.</td></tr>
+    <tr><td>La cámara se ve negra o muy oscura</td><td>Solo un programa puede usar la cámara a la vez. Cierra los otros experimentos, Zoom, Meet, Teams y la app Cámara de Windows, y vuelve a abrir. Revisa también la tapa o el interruptor de privacidad de la cámara. Si tu laptop tiene dos cámaras (por ejemplo, una infrarroja para iniciar sesión con la cara), abre la terminal y prueba <code>correr --camera 1</code>.</td></tr>
+    <tr><td>La cámara se ve borrosa</td><td>Limpia el lente, mejora la luz y aléjate un poco: muchas cámaras no enfocan de cerca. Si se ve gris y borrosa, puede ser la cámara infrarroja: prueba <code>correr --camera 1</code>.</td></tr>
     <tr><td>“No se pudo abrir la cámara”</td><td>Cierra otros programas que usen la cámara (Zoom, Meet, Teams). Revisa en Configuración → Privacidad y seguridad → Cámara que las aplicaciones de escritorio tengan permiso. Si tienes dos cámaras, prueba con <code>--camera 1</code>.</td></tr>
     <tr><td>Se ve el número pero no se escucha</td><td>Revisa el volumen y que el parlante correcto esté seleccionado.</td></tr>
     <tr><td>Habla, pero con acento inglés</td><td>Tu Windows no tiene una voz en español. Agrégala en Configuración → Hora e idioma → Voz → Agregar voces.</td></tr>
